@@ -1,24 +1,53 @@
 package com.example.vibehub;
 
 import android.os.Bundle;
+import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 
 public class MainActivity extends AppCompatActivity {
+
+    private MaterialCardView cardModePengunjung;
+    private MaterialCardView cardModeBarista;
+    private MaterialButton btnMasukPengunjung;
+    private MaterialButton btnMasukBarista;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+
+        initViews();
+        setupListeners();
+    }
+
+    private void initViews() {
+        cardModePengunjung = findViewById(R.id.cardModePengunjung);
+        cardModeBarista = findViewById(R.id.cardModeBarista);
+        btnMasukPengunjung = findViewById(R.id.btnMasukPengunjung);
+        btnMasukBarista = findViewById(R.id.btnMasukBarista);
+    }
+
+    private void setupListeners() {
+        // Mode Pengunjung Action
+        btnMasukPengunjung.setOnClickListener(v -> masukModePengunjung());
+        cardModePengunjung.setOnClickListener(v -> masukModePengunjung());
+
+        // Mode Barista Action
+        btnMasukBarista.setOnClickListener(v -> masukModeBarista());
+        cardModeBarista.setOnClickListener(v -> masukModeBarista());
+    }
+
+    private void masukModePengunjung() {
+        Toast.makeText(this, "Memasuki Mode Pengunjung: Digital Jukebox Kafe", Toast.LENGTH_SHORT).show();
+        // TODO: Navigasi ke PengunjungActivity / VibeQueue Dashboard
+    }
+
+    private void masukModeBarista() {
+        Toast.makeText(this, "Memasuki Mode Barista: Host Music Player & Sound System", Toast.LENGTH_SHORT).show();
+        // TODO: Navigasi ke BaristaActivity / MusicHub Host Dashboard
     }
 }

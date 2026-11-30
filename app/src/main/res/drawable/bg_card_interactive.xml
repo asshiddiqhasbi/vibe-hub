@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kartu Interaktif Elegan dengan Efek Ripple & Border Stroke Halus -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/vh_ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/vh_surface" />
+            <corners android:radius="22dp" />
+            <stroke android:width="1.2dp" android:color="@color/vh_stroke" />
+        </shape>
+    </item>
+</ripple>

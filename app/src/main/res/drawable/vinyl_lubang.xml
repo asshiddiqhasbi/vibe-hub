@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lubang tengah piringan hitam -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#0D0D12" />
+    <stroke android:width="3dp" android:color="#44FFFFFF" />
+</shape>

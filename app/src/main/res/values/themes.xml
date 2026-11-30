@@ -1,8 +1,23 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Base application theme with Plus Jakarta Sans & Modern OLED Dark Aesthetic -->
     <style name="Base.Theme.VibeHub" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <!-- Window Chrome -->
+        <item name="android:windowBackground">@color/vh_bg</item>
+        <item name="android:statusBarColor">@color/vh_bg</item>
+        <item name="android:navigationBarColor">@color/vh_bg</item>
+        
+        <!-- Typography System (Plus Jakarta Sans) -->
+        <item name="android:fontFamily">@font/plus_jakarta_sans</item>
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
+
+        <!-- Material 3 Palette -->
+        <item name="colorPrimary">@color/vh_accent_green</item>
+        <item name="colorSecondary">@color/vh_accent_cyan</item>
+        <item name="colorTertiary">@color/vh_accent_purple</item>
+        <item name="colorSurface">@color/vh_surface</item>
+        <item name="colorOnSurface">@color/vh_text_primary</item>
+        <item name="android:textColorPrimary">@color/vh_text_primary</item>
+        <item name="android:textColorSecondary">@color/vh_text_secondary</item>
     </style>
 
     <style name="Theme.VibeHub" parent="Base.Theme.VibeHub" />

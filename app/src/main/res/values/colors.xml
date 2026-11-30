@@ -2,4 +2,60 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- VibeHub Dark OLED Base Theme -->
+    <color name="vh_bg">#0D0D12</color>
+    <color name="vh_surface">#17171F</color>
+    <color name="vh_surface_alt">#1F1F2A</color>
+    <color name="vh_surface_elevated">#252533</color>
+    <color name="vh_stroke">#2A2A38</color>
+    <color name="vh_stroke_focus">#454558</color>
+
+    <!-- Vibrant Accents (Synthesizing VibeQueue & MusicHub) -->
+    <color name="vh_accent_green">#1DB954</color>
+    <color name="vh_accent_green_soft">#331DB954</color>
+    <color name="vh_accent_cyan">#06B6D4</color>
+    <color name="vh_accent_cyan_soft">#3306B6D4</color>
+    <color name="vh_accent_purple">#8B5CF6</color>
+    <color name="vh_accent_purple_soft">#338B5CF6</color>
+    <color name="vh_accent_amber">#F59E0B</color>
+    <color name="vh_accent_amber_soft">#33F59E0B</color>
+    <color name="vh_accent_rose">#F43F5E</color>
+    <color name="vh_accent_rose_soft">#33F43F5E</color>
+
+    <!-- Status & Alerts -->
+    <color name="vh_success">#10B981</color>
+    <color name="vh_danger">#EF4444</color>
+    <color name="vh_danger_bg">#2B1618</color>
+
+    <!-- Typography -->
+    <color name="vh_text_primary">#FFFFFF</color>
+    <color name="vh_text_secondary">#A0A0B2</color>
+    <color name="vh_text_muted">#6E6E82</color>
+    <color name="vh_ripple">#22FFFFFF</color>
+
+    <!-- MusicHub Compatibility Aliases -->
+    <color name="mh_bg">#0D0D12</color>
+    <color name="mh_surface">#17171F</color>
+    <color name="mh_surface_alt">#1F1F2A</color>
+    <color name="mh_stroke">#2A2A38</color>
+    <color name="mh_accent">#1DB954</color>
+    <color name="mh_accent_soft">#331DB954</color>
+    <color name="mh_purple">#8B5CF6</color>
+    <color name="mh_danger">#EF4444</color>
+    <color name="mh_danger_bg">#2B1618</color>
+    <color name="mh_text">#FFFFFF</color>
+    <color name="mh_text_secondary">#A0A0B2</color>
+    <color name="mh_hint">#6E6E82</color>
+    <color name="mh_ripple">#22FFFFFF</color>
+
+    <!-- VibeQueue Compatibility Aliases -->
+    <color name="vq_bg">#0D0D12</color>
+    <color name="vq_card">#17171F</color>
+    <color name="vq_primary">#10B981</color>
+    <color name="vq_primary_light">#3310B981</color>
+    <color name="vq_secondary">#06B6D4</color>
+    <color name="vq_secondary_light">#3306B6D4</color>
+    <color name="vq_text_primary">#FFFFFF</color>
+    <color name="vq_text_secondary">#A0A0B2</color>
 </resources>
