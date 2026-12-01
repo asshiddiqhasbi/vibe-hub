@@ -48,7 +48,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void masukModeBarista() {
-        Toast.makeText(this, "Memasuki Mode Barista: Host Music Player & Sound System", Toast.LENGTH_SHORT).show();
-        // TODO: Navigasi ke BaristaActivity / MusicHub Host Dashboard
+        Intent intent = new Intent(MainActivity.this, BaristaActivity.class);
+        startActivity(intent);
     }
 }

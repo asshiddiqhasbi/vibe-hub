@@ -295,6 +295,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return null;
     }
 
+    public void playSpecificRequestNow(int requestId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues finishedCv = new ContentValues();
+        finishedCv.put(COL_Q_STATUS, QueueRequestModel.STATUS_FINISHED);
+        db.update(TABLE_QUEUE, finishedCv, COL_Q_STATUS + " = ?", new String[]{QueueRequestModel.STATUS_PLAYING});
+
+        ContentValues playingCv = new ContentValues();
+        playingCv.put(COL_Q_STATUS, QueueRequestModel.STATUS_PLAYING);
+        db.update(TABLE_QUEUE, playingCv, COL_Q_ID + " = ?", new String[]{String.valueOf(requestId)});
+    }
+
     public void resetAndSeedDemoData() {
         SQLiteDatabase db = this.getWritableDatabase();
         db.delete(TABLE_QUEUE, null, null);
