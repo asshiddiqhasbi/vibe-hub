@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_queue"
+        android:icon="@drawable/ic_nav_queue"
+        android:title="Antrean Live" />
+    <item
+        android:id="@+id/nav_catalog"
+        android:icon="@drawable/ic_nav_music"
+        android:title="Katalog Lagu" />
+    <item
+        android:id="@+id/nav_history"
+        android:icon="@drawable/ic_nav_history"
+        android:title="Meja Saya" />
+</menu>

@@ -1,0 +1,166 @@
+package com.example.vibehub;
+
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.vibehub.database.DatabaseHelper;
+import com.example.vibehub.model.QueueRequestModel;
+import com.example.vibehub.model.SongModel;
+import com.google.android.material.button.MaterialButton;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Locale;
+
+public class FormRequestActivity extends AppCompatActivity {
+
+    private DatabaseHelper db;
+    private SharedPreferences prefs;
+
+    private ImageButton btnFormBack;
+    private TextView tvFormHeaderTitle;
+    private Spinner spinnerSongs;
+    private EditText etFormName, etFormTable, etFormNotes;
+    private MaterialButton btnSubmitRequest;
+
+    private ArrayList<SongModel> songsList = new ArrayList<>();
+    private QueueRequestModel editRequestItem = null;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_form_request);
+
+        db = new DatabaseHelper(this);
+        prefs = getSharedPreferences(PengunjungActivity.PREFS_NAME, MODE_PRIVATE);
+
+        initViews();
+        loadSongsSpinner();
+        handleIntentExtras();
+        setupListeners();
+    }
+
+    private void initViews() {
+        btnFormBack = findViewById(R.id.btnFormBack);
+        tvFormHeaderTitle = findViewById(R.id.tvFormHeaderTitle);
+        spinnerSongs = findViewById(R.id.spinnerSongs);
+        etFormName = findViewById(R.id.etFormName);
+        etFormTable = findViewById(R.id.etFormTable);
+        etFormNotes = findViewById(R.id.etFormNotes);
+        btnSubmitRequest = findViewById(R.id.btnSubmitRequest);
+    }
+
+    private void loadSongsSpinner() {
+        songsList = db.getAllSongs();
+        ArrayAdapter<SongModel> adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_dropdown_item,
+                songsList
+        );
+        spinnerSongs.setAdapter(adapter);
+    }
+
+    private void handleIntentExtras() {
+        if (getIntent().hasExtra("edit_request")) {
+            editRequestItem = (QueueRequestModel) getIntent().getSerializableExtra("edit_request");
+        }
+
+        if (editRequestItem != null) {
+            tvFormHeaderTitle.setText("Edit Catatan Request");
+            btnSubmitRequest.setText("Simpan Perubahan");
+            etFormName.setText(editRequestItem.getRequesterName());
+            etFormTable.setText(editRequestItem.getTableNumber());
+            etFormNotes.setText(editRequestItem.getNotes());
+
+            for (int i = 0; i < songsList.size(); i++) {
+                if (songsList.get(i).getId() == editRequestItem.getSongId()) {
+                    spinnerSongs.setSelection(i);
+                    break;
+                }
+            }
+            spinnerSongs.setEnabled(false);
+        } else {
+            etFormName.setText(prefs.getString(PengunjungActivity.KEY_USER_NAME, "Hasbi"));
+            etFormTable.setText(prefs.getString(PengunjungActivity.KEY_TABLE_NUM, "Meja 04"));
+
+            if (getIntent().hasExtra("selected_song")) {
+                SongModel preselected = (SongModel) getIntent().getSerializableExtra("selected_song");
+                if (preselected != null) {
+                    for (int i = 0; i < songsList.size(); i++) {
+                        if (songsList.get(i).getId() == preselected.getId()) {
+                            spinnerSongs.setSelection(i);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void setupListeners() {
+        btnFormBack.setOnClickListener(v -> finish());
+
+        btnSubmitRequest.setOnClickListener(v -> {
+            String name = etFormName.getText().toString().trim();
+            String table = etFormTable.getText().toString().trim();
+            String notes = etFormNotes.getText().toString().trim();
+
+            if (name.isEmpty()) {
+                etFormName.setError("Nama wajib diisi");
+                return;
+            }
+            if (table.isEmpty()) {
+                etFormTable.setError("Nomor meja wajib diisi");
+                return;
+            }
+
+            prefs.edit()
+                    .putString(PengunjungActivity.KEY_USER_NAME, name)
+                    .putString(PengunjungActivity.KEY_TABLE_NUM, table)
+                    .apply();
+
+            if (editRequestItem != null) {
+                editRequestItem.setRequesterName(name);
+                editRequestItem.setTableNumber(table);
+                editRequestItem.setNotes(notes);
+                db.updateRequest(editRequestItem);
+                Toast.makeText(this, "Perubahan request disimpan", Toast.LENGTH_SHORT).show();
+                finish();
+            } else {
+                SongModel selectedSong = (SongModel) spinnerSongs.getSelectedItem();
+                if (selectedSong == null) {
+                    Toast.makeText(this, "Pilih lagu terlebih dahulu", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String now = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date());
+                QueueRequestModel newReq = new QueueRequestModel(
+                        selectedSong.getId(),
+                        selectedSong.getTitle(),
+                        selectedSong.getArtist(),
+                        selectedSong.getGenre(),
+                        selectedSong.getDurationSeconds(),
+                        name,
+                        table,
+                        notes,
+                        1,
+                        true,
+                        true,
+                        QueueRequestModel.STATUS_QUEUED,
+                        now
+                );
+                db.insertRequest(newReq);
+                Toast.makeText(this, "Lagu berhasil dikirim ke antrean kafe!", Toast.LENGTH_SHORT).show();
+                finish();
+            }
+        });
+    }
+}
