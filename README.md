@@ -12,7 +12,7 @@ Tahun Akademik: 2026/2027
 | No | Nama Mahasiswa | NIM | Peran Utama | Tanggung Jawab Modul |
 |:---:|:---|:---:|:---|:---|
 | 1 | **Hasbi As Shiddiq** | *(Isi NIM)* | **Client Lead** | Modul Pengunjung Kafe (VibeQueue): UI/UX Client, Sesi Nomor Meja, Pencarian dan Filter Katalog Lagu, Form Request Lagu, Live Upvote Queue, dan Tiket Digital via WhatsApp Intent. |
-| 2 | *(Nama Partner)* | *(Isi NIM)* | **Host Lead** | Modul Barista / Sound System (MusicHub): UI/UX Host Player, Foreground Audio Service, Manajemen Katalog Cloudinary, Realtime Queue Listener, dan Auto-Play Engine. |
+| 2 | **Cecep Ridky Mulyana** | *(Isi NIM)* | **Host Lead** | Modul Barista / Sound System (MusicHub): UI/UX Host Player, Foreground Audio Service, Manajemen Katalog Cloudinary, Realtime Queue Listener, dan Auto-Play Engine. |
 
 ---
 
