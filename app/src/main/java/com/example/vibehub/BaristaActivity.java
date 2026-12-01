@@ -20,16 +20,19 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.vibehub.adapter.BaristaQueueAdapter;
-import com.example.vibehub.database.DatabaseHelper;
+import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.model.QueueRequestModel;
 import com.google.android.material.card.MaterialCardView;
+import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class BaristaActivity extends AppCompatActivity implements BaristaAudioService.ServiceListener {
 
-    private DatabaseHelper db;
+    private FirebaseRepository firebaseRepo;
+    private ValueEventListener queueListener;
     private BaristaAudioService audioService;
     private boolean isBound = false;
 
@@ -43,6 +46,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private BaristaQueueAdapter adapter;
     private final ArrayList<QueueRequestModel> queueList = new ArrayList<>();
     private QueueRequestModel currentPlaying;
+    private String lastStartedKey = "";
 
     private ObjectAnimator vinylAnimator;
 
@@ -55,6 +59,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             isBound = true;
 
             if (currentPlaying != null && !audioService.isPlaying() && audioService.getElapsedSeconds() == 0) {
+                lastStartedKey = currentPlaying.getFirebaseKey() != null ? currentPlaying.getFirebaseKey() : "";
                 startTrackInService(currentPlaying);
             } else {
                 updatePlaybackUI(audioService.isPlaying(), audioService.getElapsedSeconds(), audioService.getDurationSeconds());
@@ -73,22 +78,30 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_barista);
 
-        db = new DatabaseHelper(this);
+        firebaseRepo = new FirebaseRepository();
 
         initViews();
         setupVinylAnimation();
         setupRecyclerView();
         setupListeners();
-        refreshData();
 
         Intent serviceIntent = new Intent(this, BaristaAudioService.class);
         bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE);
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        refreshData();
+    protected void onStart() {
+        super.onStart();
+        attachFirebaseListener();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (queueListener != null) {
+            firebaseRepo.removeListener(queueListener);
+            queueListener = null;
+        }
     }
 
     @Override
@@ -100,6 +113,37 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             unbindService(serviceConnection);
             isBound = false;
         }
+    }
+
+    private void attachFirebaseListener() {
+        if (queueListener != null) return;
+        queueListener = firebaseRepo.listenToQueue(new FirebaseRepository.QueueListener() {
+            @Override
+            public void onQueueUpdated(QueueRequestModel nowPlaying,
+                                       List<QueueRequestModel> queuedList,
+                                       List<QueueRequestModel> allItems) {
+                currentPlaying = nowPlaying;
+
+                queueList.clear();
+                queueList.addAll(queuedList);
+
+                runOnUiThread(() -> {
+                    updateHostUI();
+                    if (currentPlaying != null && currentPlaying.getFirebaseKey() != null
+                            && !currentPlaying.getFirebaseKey().equals(lastStartedKey)
+                            && isBound) {
+                        lastStartedKey = currentPlaying.getFirebaseKey();
+                        startTrackInService(currentPlaying);
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                runOnUiThread(() -> Toast.makeText(BaristaActivity.this,
+                        "Koneksi Firebase: " + message, Toast.LENGTH_SHORT).show());
+            }
+        });
     }
 
     private void initViews() {
@@ -132,18 +176,14 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         adapter = new BaristaQueueAdapter(this, queueList, new BaristaQueueAdapter.OnBaristaActionListener() {
             @Override
             public void onPlayNowClick(QueueRequestModel item) {
-                db.playSpecificRequestNow(item.getId());
-                refreshData();
-                if (currentPlaying != null) {
-                    startTrackInService(currentPlaying);
-                    Toast.makeText(BaristaActivity.this, "Memutar sekarang: " + currentPlaying.getSongTitle(), Toast.LENGTH_SHORT).show();
-                }
+                String currentKey = currentPlaying != null ? currentPlaying.getFirebaseKey() : null;
+                firebaseRepo.playSpecificRequestNow(item.getFirebaseKey(), currentKey);
+                Toast.makeText(BaristaActivity.this, "Memutar sekarang: " + item.getSongTitle(), Toast.LENGTH_SHORT).show();
             }
 
             @Override
             public void onSkipClick(QueueRequestModel item) {
-                db.deleteRequest(item.getId());
-                refreshData();
+                firebaseRepo.deleteRequest(item.getFirebaseKey());
                 Toast.makeText(BaristaActivity.this, "Lagu dilewati dari antrean", Toast.LENGTH_SHORT).show();
             }
         });
@@ -191,31 +231,27 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         });
     }
 
-    private void refreshData() {
-        currentPlaying = db.getNowPlayingRequest();
+    private void updateHostUI() {
         if (currentPlaying != null) {
             tvHostTitle.setText(currentPlaying.getSongTitle());
             tvHostArtist.setText(currentPlaying.getArtist() + " • " + currentPlaying.getGenre());
             tvHostRequester.setText("Request " + currentPlaying.getTableNumber() + " • " + currentPlaying.getRequesterName());
             tvHostDuration.setText(currentPlaying.getFormattedDuration());
-            String initial = !currentPlaying.getSongTitle().isEmpty()
+            String initial = (currentPlaying.getSongTitle() != null && !currentPlaying.getSongTitle().isEmpty())
                     ? currentPlaying.getSongTitle().substring(0, 1).toUpperCase()
                     : "♪";
             tvVinylInitial.setText(initial);
             seekBarHost.setMax(currentPlaying.getDurationSeconds());
         } else {
             tvHostTitle.setText("Belum Ada Lagu Aktif");
-            tvHostArtist.setText("Pilih lagu dari antrean di bawah");
+            tvHostArtist.setText("Menunggu request dari pengunjung");
             tvHostRequester.setText("Sound System Idle");
             tvVinylInitial.setText("♪");
             tvHostElapsed.setText("00:00");
             tvHostDuration.setText("00:00");
         }
 
-        queueList.clear();
-        queueList.addAll(db.getQueuedRequestsOrderedByVote());
         adapter.notifyDataSetChanged();
-
         tvHostQueueCount.setText(queueList.size() + " Lagu Antre");
         tvHostEmptyQueue.setVisibility(queueList.isEmpty() ? View.VISIBLE : View.GONE);
         rvBaristaQueue.setVisibility(queueList.isEmpty() ? View.GONE : View.VISIBLE);
@@ -227,14 +263,15 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         intent.putExtra(BaristaAudioService.EXTRA_TITLE, track.getSongTitle());
         intent.putExtra(BaristaAudioService.EXTRA_ARTIST, track.getArtist());
         intent.putExtra(BaristaAudioService.EXTRA_DURATION, track.getDurationSeconds());
+        if (track.getAudioUrl() != null) {
+            intent.putExtra(BaristaAudioService.EXTRA_AUDIO_URL, track.getAudioUrl());
+        }
         ContextCompat.startForegroundService(this, intent);
     }
 
     private void advanceAndPlayNext() {
-        QueueRequestModel next = db.advanceNextTrack();
-        refreshData();
+        QueueRequestModel next = firebaseRepo.advanceNextTrack(currentPlaying, queueList);
         if (next != null) {
-            startTrackInService(next);
             Toast.makeText(this, "Auto-Play: " + next.getSongTitle(), Toast.LENGTH_SHORT).show();
         } else {
             Toast.makeText(this, "Semua antrean sudah selesai diputar", Toast.LENGTH_SHORT).show();

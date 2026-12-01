@@ -1,0 +1,205 @@
+package com.example.vibehub.database;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.example.vibehub.model.QueueRequestModel;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
+import com.google.firebase.database.Transaction;
+import com.google.firebase.database.ValueEventListener;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Repository terpusat untuk sinkronisasi realtime antara Mode Pengunjung dan Mode Barista
+ * menggunakan Firebase Realtime Database.
+ */
+public class FirebaseRepository {
+
+    public static final String DB_URL =
+            "https://vibehub-cafe-default-rtdb.asia-southeast1.firebasedatabase.app";
+    private static final String NODE_QUEUE = "antrean_kafe";
+
+    public interface QueueListener {
+        void onQueueUpdated(@Nullable QueueRequestModel nowPlaying,
+                            List<QueueRequestModel> queuedList,
+                            List<QueueRequestModel> allItems);
+
+        void onError(String message);
+    }
+
+    private final DatabaseReference queueRef;
+
+    public FirebaseRepository() {
+        this.queueRef = FirebaseDatabase.getInstance(DB_URL).getReference(NODE_QUEUE);
+    }
+
+    public ValueEventListener listenToQueue(QueueListener listener) {
+        ValueEventListener valueListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
+                    seedDemoQueue();
+                    return;
+                }
+
+                QueueRequestModel nowPlaying = null;
+                List<QueueRequestModel> queuedList = new ArrayList<>();
+                List<QueueRequestModel> allItems = new ArrayList<>();
+
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    QueueRequestModel item = child.getValue(QueueRequestModel.class);
+                    if (item != null) {
+                        item.setFirebaseKey(child.getKey());
+                        allItems.add(item);
+
+                        if (item.isPlaying() && nowPlaying == null) {
+                            nowPlaying = item;
+                        } else if (item.isQueued()) {
+                            queuedList.add(item);
+                        }
+                    }
+                }
+
+                // Urutkan antrean: Vote terbanyak di atas, lalu waktu masuk terlama (FIFO)
+                Collections.sort(queuedList, (a, b) -> {
+                    int cmpVotes = Integer.compare(b.getVotes(), a.getVotes());
+                    if (cmpVotes != 0) return cmpVotes;
+                    return Long.compare(a.getTimestamp(), b.getTimestamp());
+                });
+
+                // Urutkan semua item terbaru di atas untuk riwayat
+                Collections.sort(allItems, (a, b) -> Long.compare(b.getTimestamp(), a.getTimestamp()));
+
+                listener.onQueueUpdated(nowPlaying, queuedList, allItems);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                listener.onError(error.getMessage());
+            }
+        };
+
+        queueRef.addValueEventListener(valueListener);
+        return valueListener;
+    }
+
+    public void removeListener(ValueEventListener listener) {
+        if (listener != null) {
+            queueRef.removeEventListener(listener);
+        }
+    }
+
+    public void submitRequest(QueueRequestModel item) {
+        DatabaseReference newRef = queueRef.push();
+        item.setFirebaseKey(newRef.getKey());
+        if (item.getTimestamp() == 0) {
+            item.setTimestamp(System.currentTimeMillis());
+        }
+        newRef.setValue(item);
+    }
+
+    public void updateRequest(QueueRequestModel item) {
+        if (item.getFirebaseKey() == null) return;
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("requesterName", item.getRequesterName());
+        updates.put("tableNumber", item.getTableNumber());
+        updates.put("notes", item.getNotes());
+        queueRef.child(item.getFirebaseKey()).updateChildren(updates);
+    }
+
+    public void deleteRequest(String firebaseKey) {
+        if (firebaseKey == null) return;
+        queueRef.child(firebaseKey).removeValue();
+    }
+
+    public void toggleUpvote(String firebaseKey, boolean addVote) {
+        if (firebaseKey == null) return;
+        queueRef.child(firebaseKey).child("votes").runTransaction(new Transaction.Handler() {
+            @NonNull
+            @Override
+            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                Integer current = currentData.getValue(Integer.class);
+                if (current == null) current = 0;
+                int updated = addVote ? (current + 1) : Math.max(0, current - 1);
+                currentData.setValue(updated);
+                return Transaction.success(currentData);
+            }
+
+            @Override
+            public void onComplete(@Nullable DatabaseError error, boolean committed, @Nullable DataSnapshot currentData) {
+            }
+        });
+    }
+
+    public void playSpecificRequestNow(String targetKey, @Nullable String currentPlayingKey) {
+        if (currentPlayingKey != null && !currentPlayingKey.equals(targetKey)) {
+            queueRef.child(currentPlayingKey).child("status").setValue(QueueRequestModel.STATUS_FINISHED);
+        }
+        if (targetKey != null) {
+            queueRef.child(targetKey).child("status").setValue(QueueRequestModel.STATUS_PLAYING);
+        }
+    }
+
+    @Nullable
+    public QueueRequestModel advanceNextTrack(@Nullable QueueRequestModel currentPlaying,
+                                              List<QueueRequestModel> queuedList) {
+        if (currentPlaying != null && currentPlaying.getFirebaseKey() != null) {
+            queueRef.child(currentPlaying.getFirebaseKey()).child("status").setValue(QueueRequestModel.STATUS_FINISHED);
+        }
+        if (queuedList != null && !queuedList.isEmpty()) {
+            QueueRequestModel next = queuedList.get(0);
+            if (next.getFirebaseKey() != null) {
+                queueRef.child(next.getFirebaseKey()).child("status").setValue(QueueRequestModel.STATUS_PLAYING);
+            }
+            return next;
+        }
+        return null;
+    }
+
+    public void resetDemoQueue() {
+        queueRef.removeValue().addOnSuccessListener(unused -> seedDemoQueue());
+    }
+
+    private void seedDemoQueue() {
+        String nowStr = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date());
+        long baseTime = System.currentTimeMillis();
+
+        QueueRequestModel q1 = new QueueRequestModel(1, "Hati-Hati di Jalan", "Tulus", "Indo Pop", 242,
+                "Rina", "Meja 02", "Lagu wajib sore di kafe!", 9, false, false, QueueRequestModel.STATUS_PLAYING, nowStr);
+        q1.setTimestamp(baseTime - 50000);
+
+        QueueRequestModel q2 = new QueueRequestModel(2, "Evaluasi", "Hindia", "Indie", 191,
+                "Dimas", "Meja 05", "Semangat buat yang lagi nugas!", 7, false, false, QueueRequestModel.STATUS_QUEUED, nowStr);
+        q2.setTimestamp(baseTime - 40000);
+
+        QueueRequestModel q3 = new QueueRequestModel(13, "Best Part", "Daniel Caesar ft. H.E.R.", "Chill / R&B", 209,
+                "Hasbi", "Meja 04", "Biar suasana kafe makin chill", 5, false, false, QueueRequestModel.STATUS_QUEUED, nowStr);
+        q3.setTimestamp(baseTime - 30000);
+
+        QueueRequestModel q4 = new QueueRequestModel(6, "Dan...", "Sheila On 7", "Akustik", 286,
+                "Alya & Tim", "Meja 01", "Nostalgia bareng anak kampus", 3, false, false, QueueRequestModel.STATUS_QUEUED, nowStr);
+        q4.setTimestamp(baseTime - 20000);
+
+        QueueRequestModel q5 = new QueueRequestModel(10, "Gala Bunga Matahari", "Sal Priadi", "Indie", 210,
+                "Bima", "Meja 07", "Request buat meja sebelah", 2, false, false, QueueRequestModel.STATUS_QUEUED, nowStr);
+        q5.setTimestamp(baseTime - 10000);
+
+        submitRequest(q1);
+        submitRequest(q2);
+        submitRequest(q3);
+        submitRequest(q4);
+        submitRequest(q5);
+    }
+}

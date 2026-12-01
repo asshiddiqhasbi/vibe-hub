@@ -10,13 +10,13 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
-import com.example.vibehub.database.DatabaseHelper;
+import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.model.QueueRequestModel;
 import com.google.android.material.button.MaterialButton;
 
 public class DetailRequestActivity extends AppCompatActivity {
 
-    private DatabaseHelper db;
+    private FirebaseRepository firebaseRepo;
     private QueueRequestModel requestItem;
 
     private ImageButton btnDetailBack;
@@ -28,7 +28,7 @@ public class DetailRequestActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_detail_request);
 
-        db = new DatabaseHelper(this);
+        firebaseRepo = new FirebaseRepository();
         requestItem = (QueueRequestModel) getIntent().getSerializableExtra("request_item");
 
         if (requestItem == null) {
@@ -113,7 +113,7 @@ public class DetailRequestActivity extends AppCompatActivity {
         });
 
         btnDetailCancel.setOnClickListener(v -> {
-            db.deleteRequest(requestItem.getId());
+            firebaseRepo.deleteRequest(requestItem.getFirebaseKey());
             Toast.makeText(this, "Request lagu berhasil dibatalkan", Toast.LENGTH_SHORT).show();
             finish();
         });

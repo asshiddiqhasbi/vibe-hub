@@ -23,23 +23,31 @@ import com.example.vibehub.adapter.HistoryAdapter;
 import com.example.vibehub.adapter.QueueAdapter;
 import com.example.vibehub.adapter.SongCatalogAdapter;
 import com.example.vibehub.database.DatabaseHelper;
+import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class PengunjungActivity extends AppCompatActivity {
 
     public static final String PREFS_NAME = "VibeHubPrefs";
     public static final String KEY_USER_NAME = "visitor_name";
     public static final String KEY_TABLE_NUM = "table_number";
+    private static final String KEY_UPVOTED_SET = "upvoted_firebase_keys";
 
     private DatabaseHelper db;
+    private FirebaseRepository firebaseRepo;
+    private ValueEventListener queueListener;
     private SharedPreferences prefs;
 
     // Header
@@ -59,11 +67,13 @@ public class PengunjungActivity extends AppCompatActivity {
     private QueueAdapter queueAdapter;
     private final ArrayList<QueueRequestModel> allQueuedList = new ArrayList<>();
     private final ArrayList<QueueRequestModel> displayedQueueList = new ArrayList<>();
+    private final ArrayList<QueueRequestModel> allCloudItems = new ArrayList<>();
     private QueueRequestModel currentPlaying;
+    private String lastPlayingKey = "";
 
-    // Playback simulation timer
+    // Playback progress ticker
     private final Handler playbackHandler = new Handler(Looper.getMainLooper());
-    private int elapsedSeconds = 45;
+    private int elapsedSeconds = 0;
 
     // Tab 2: Catalog
     private EditText etSearchCatalog;
@@ -89,10 +99,8 @@ public class PengunjungActivity extends AppCompatActivity {
                 elapsedSeconds++;
                 if (elapsedSeconds >= currentPlaying.getDurationSeconds()) {
                     elapsedSeconds = 0;
-                    advanceToNextTrack();
-                } else {
-                    updateNowPlayingProgressUI();
                 }
+                updateNowPlayingProgressUI();
             }
             playbackHandler.postDelayed(this, 1000);
         }
@@ -104,27 +112,94 @@ public class PengunjungActivity extends AppCompatActivity {
         setContentView(R.layout.activity_pengunjung);
 
         db = new DatabaseHelper(this);
+        firebaseRepo = new FirebaseRepository();
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
 
         initViews();
         setupRecyclerViews();
         setupListeners();
         loadSessionData();
-        refreshAllData();
+        refreshCatalogData();
 
         playbackHandler.postDelayed(playbackTicker, 1000);
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        refreshAllData();
+    protected void onStart() {
+        super.onStart();
+        attachFirebaseListener();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (queueListener != null) {
+            firebaseRepo.removeListener(queueListener);
+            queueListener = null;
+        }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
         playbackHandler.removeCallbacks(playbackTicker);
+    }
+
+    private void attachFirebaseListener() {
+        if (queueListener != null) return;
+        queueListener = firebaseRepo.listenToQueue(new FirebaseRepository.QueueListener() {
+            @Override
+            public void onQueueUpdated(QueueRequestModel nowPlaying,
+                                       List<QueueRequestModel> queuedList,
+                                       List<QueueRequestModel> allItems) {
+                String myTable = prefs.getString(KEY_TABLE_NUM, "Meja 04").trim();
+                Set<String> upvotedKeys = getUpvotedKeys();
+
+                // Tandai item milikku & status upvote lokal
+                for (QueueRequestModel item : allItems) {
+                    boolean mine = item.getTableNumber() != null
+                            && item.getTableNumber().trim().equalsIgnoreCase(myTable);
+                    item.setMyRequest(mine);
+                    item.setUpvotedByMe(item.getFirebaseKey() != null && upvotedKeys.contains(item.getFirebaseKey()));
+                }
+
+                currentPlaying = nowPlaying;
+                if (currentPlaying != null && currentPlaying.getFirebaseKey() != null
+                        && !currentPlaying.getFirebaseKey().equals(lastPlayingKey)) {
+                    lastPlayingKey = currentPlaying.getFirebaseKey();
+                    elapsedSeconds = 0;
+                }
+
+                allQueuedList.clear();
+                allQueuedList.addAll(queuedList);
+
+                allCloudItems.clear();
+                allCloudItems.addAll(allItems);
+
+                runOnUiThread(() -> {
+                    refreshNowPlaying();
+                    filterQueue(etSearchQueue.getText().toString());
+                    refreshHistoryFromCloud();
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                runOnUiThread(() -> Toast.makeText(PengunjungActivity.this,
+                        "Koneksi Firebase: " + message, Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+
+    private Set<String> getUpvotedKeys() {
+        return new HashSet<>(prefs.getStringSet(KEY_UPVOTED_SET, new HashSet<>()));
+    }
+
+    private void toggleLocalUpvotedKey(String key, boolean add) {
+        Set<String> set = getUpvotedKeys();
+        if (add) set.add(key);
+        else set.remove(key);
+        prefs.edit().putStringSet(KEY_UPVOTED_SET, set).apply();
     }
 
     private void initViews() {
@@ -137,7 +212,6 @@ public class PengunjungActivity extends AppCompatActivity {
         bottomNavPengunjung = findViewById(R.id.bottomNavPengunjung);
         fabRequest = findViewById(R.id.fabRequest);
 
-        // Tab 1
         tvNpTitle = findViewById(R.id.tvNpTitle);
         tvNpArtist = findViewById(R.id.tvNpArtist);
         tvNpElapsed = findViewById(R.id.tvNpElapsed);
@@ -149,12 +223,10 @@ public class PengunjungActivity extends AppCompatActivity {
         rvQueue = findViewById(R.id.rvQueue);
         tvEmptyQueue = findViewById(R.id.tvEmptyQueue);
 
-        // Tab 2
         etSearchCatalog = findViewById(R.id.etSearchCatalog);
         chipGroupGenre = findViewById(R.id.chipGroupGenre);
         rvCatalog = findViewById(R.id.rvCatalog);
 
-        // Tab 3
         etSessionName = findViewById(R.id.etSessionName);
         etSessionTable = findViewById(R.id.etSessionTable);
         btnSaveSession = findViewById(R.id.btnSaveSession);
@@ -168,8 +240,10 @@ public class PengunjungActivity extends AppCompatActivity {
         queueAdapter = new QueueAdapter(this, displayedQueueList, new QueueAdapter.OnQueueInteractionListener() {
             @Override
             public void onUpvoteClick(QueueRequestModel item, int position) {
-                db.toggleUpvote(item);
-                refreshQueueData();
+                if (item.getFirebaseKey() == null) return;
+                boolean addVote = !item.isUpvotedByMe();
+                toggleLocalUpvotedKey(item.getFirebaseKey(), addVote);
+                firebaseRepo.toggleUpvote(item.getFirebaseKey(), addVote);
             }
 
             @Override
@@ -200,9 +274,8 @@ public class PengunjungActivity extends AppCompatActivity {
 
             @Override
             public void onDeleteClick(QueueRequestModel item) {
-                db.deleteRequest(item.getId());
+                firebaseRepo.deleteRequest(item.getFirebaseKey());
                 Toast.makeText(PengunjungActivity.this, "Request lagu dibatalkan", Toast.LENGTH_SHORT).show();
-                refreshAllData();
             }
 
             @Override
@@ -232,7 +305,12 @@ public class PengunjungActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        btnSimNext.setOnClickListener(v -> advanceToNextTrack());
+        btnSimNext.setOnClickListener(v -> {
+            QueueRequestModel next = firebaseRepo.advanceNextTrack(currentPlaying, allQueuedList);
+            if (next != null) {
+                Toast.makeText(this, "Memajukan ke: " + next.getSongTitle(), Toast.LENGTH_SHORT).show();
+            }
+        });
 
         etSearchQueue.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -273,14 +351,15 @@ public class PengunjungActivity extends AppCompatActivity {
             }
             prefs.edit().putString(KEY_USER_NAME, name).putString(KEY_TABLE_NUM, table).apply();
             updateHeaderSession(name, table);
+            refreshHistoryFromCloud();
             Toast.makeText(this, "Sesi meja berhasil disimpan", Toast.LENGTH_SHORT).show();
         });
 
         btnResetDemo.setOnClickListener(v -> {
-            db.resetAndSeedDemoData();
+            prefs.edit().remove(KEY_UPVOTED_SET).apply();
+            firebaseRepo.resetDemoQueue();
             elapsedSeconds = 0;
-            refreshAllData();
-            Toast.makeText(this, "Data demo antrean kafe direset", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Data demo antrean cloud direset", Toast.LENGTH_SHORT).show();
         });
     }
 
@@ -296,15 +375,7 @@ public class PengunjungActivity extends AppCompatActivity {
         tvHeaderTableInfo.setText(table + " • " + name);
     }
 
-    private void refreshAllData() {
-        refreshNowPlaying();
-        refreshQueueData();
-        refreshCatalogData();
-        refreshHistoryData();
-    }
-
     private void refreshNowPlaying() {
-        currentPlaying = db.getNowPlayingRequest();
         if (currentPlaying != null) {
             tvNpTitle.setText(currentPlaying.getSongTitle());
             tvNpArtist.setText(currentPlaying.getArtist() + " • " + currentPlaying.getTableNumber() + " (" + currentPlaying.getRequesterName() + ")");
@@ -312,7 +383,7 @@ public class PengunjungActivity extends AppCompatActivity {
             updateNowPlayingProgressUI();
         } else {
             tvNpTitle.setText("Belum Ada Lagu Diputar");
-            tvNpArtist.setText("Pilih lagu dari katalog untuk memutar");
+            tvNpArtist.setText("Menunggu Barista memutar lagu...");
             tvNpElapsed.setText("00:00");
             tvNpDuration.setText("00:00");
             progressNowPlaying.setProgress(0);
@@ -329,30 +400,15 @@ public class PengunjungActivity extends AppCompatActivity {
         tvNpElapsed.setText(String.format(Locale.getDefault(), "%02d:%02d", mins, secs));
     }
 
-    private void advanceToNextTrack() {
-        QueueRequestModel next = db.advanceNextTrack();
-        elapsedSeconds = 0;
-        refreshAllData();
-        if (next != null) {
-            Toast.makeText(this, "Memutar selanjutnya: " + next.getSongTitle(), Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void refreshQueueData() {
-        allQueuedList.clear();
-        allQueuedList.addAll(db.getQueuedRequestsOrderedByVote());
-        filterQueue(etSearchQueue.getText().toString());
-    }
-
     private void filterQueue(String query) {
         displayedQueueList.clear();
         String q = query.trim().toLowerCase(Locale.getDefault());
         for (QueueRequestModel item : allQueuedList) {
             if (q.isEmpty()
-                    || item.getSongTitle().toLowerCase(Locale.getDefault()).contains(q)
-                    || item.getArtist().toLowerCase(Locale.getDefault()).contains(q)
-                    || item.getTableNumber().toLowerCase(Locale.getDefault()).contains(q)
-                    || item.getRequesterName().toLowerCase(Locale.getDefault()).contains(q)) {
+                    || (item.getSongTitle() != null && item.getSongTitle().toLowerCase(Locale.getDefault()).contains(q))
+                    || (item.getArtist() != null && item.getArtist().toLowerCase(Locale.getDefault()).contains(q))
+                    || (item.getTableNumber() != null && item.getTableNumber().toLowerCase(Locale.getDefault()).contains(q))
+                    || (item.getRequesterName() != null && item.getRequesterName().toLowerCase(Locale.getDefault()).contains(q))) {
                 displayedQueueList.add(item);
             }
         }
@@ -383,9 +439,15 @@ public class PengunjungActivity extends AppCompatActivity {
         catalogAdapter.notifyDataSetChanged();
     }
 
-    private void refreshHistoryData() {
+    private void refreshHistoryFromCloud() {
+        String myTable = prefs.getString(KEY_TABLE_NUM, "Meja 04").trim();
         historyList.clear();
-        historyList.addAll(db.getMyRequests());
+        for (QueueRequestModel item : allCloudItems) {
+            if (item.getTableNumber() != null && item.getTableNumber().trim().equalsIgnoreCase(myTable)) {
+                item.setMyRequest(true);
+                historyList.add(item);
+            }
+        }
         historyAdapter.notifyDataSetChanged();
         tvEmptyHistory.setVisibility(historyList.isEmpty() ? View.VISIBLE : View.GONE);
         rvHistory.setVisibility(historyList.isEmpty() ? View.GONE : View.VISIBLE);

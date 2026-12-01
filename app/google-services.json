@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "120241905800",
+    "project_id": "vibehub-cafe",
+    "storage_bucket": "vibehub-cafe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:120241905800:android:2b50dba9e9676cedd6bf3d",
+        "android_client_info": {
+          "package_name": "com.example.vibehub"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDATGR4BoGNgKpZKQA7vRF2Gd47goVmYj0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

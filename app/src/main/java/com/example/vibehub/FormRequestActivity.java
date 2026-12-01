@@ -12,6 +12,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.vibehub.database.DatabaseHelper;
+import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.button.MaterialButton;
@@ -24,6 +25,7 @@ import java.util.Locale;
 public class FormRequestActivity extends AppCompatActivity {
 
     private DatabaseHelper db;
+    private FirebaseRepository firebaseRepo;
     private SharedPreferences prefs;
 
     private ImageButton btnFormBack;
@@ -41,6 +43,7 @@ public class FormRequestActivity extends AppCompatActivity {
         setContentView(R.layout.activity_form_request);
 
         db = new DatabaseHelper(this);
+        firebaseRepo = new FirebaseRepository();
         prefs = getSharedPreferences(PengunjungActivity.PREFS_NAME, MODE_PRIVATE);
 
         initViews();
@@ -132,8 +135,8 @@ public class FormRequestActivity extends AppCompatActivity {
                 editRequestItem.setRequesterName(name);
                 editRequestItem.setTableNumber(table);
                 editRequestItem.setNotes(notes);
-                db.updateRequest(editRequestItem);
-                Toast.makeText(this, "Perubahan request disimpan", Toast.LENGTH_SHORT).show();
+                firebaseRepo.updateRequest(editRequestItem);
+                Toast.makeText(this, "Perubahan request disimpan ke cloud", Toast.LENGTH_SHORT).show();
                 finish();
             } else {
                 SongModel selectedSong = (SongModel) spinnerSongs.getSelectedItem();
@@ -152,12 +155,13 @@ public class FormRequestActivity extends AppCompatActivity {
                         table,
                         notes,
                         1,
-                        true,
+                        false,
                         true,
                         QueueRequestModel.STATUS_QUEUED,
                         now
                 );
-                db.insertRequest(newReq);
+                newReq.setTimestamp(System.currentTimeMillis());
+                firebaseRepo.submitRequest(newReq);
                 Toast.makeText(this, "Lagu berhasil dikirim ke antrean kafe!", Toast.LENGTH_SHORT).show();
                 finish();
             }

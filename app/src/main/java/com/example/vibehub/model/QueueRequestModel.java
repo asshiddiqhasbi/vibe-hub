@@ -13,11 +13,13 @@ public class QueueRequestModel implements Serializable {
     public static final String STATUS_FINISHED = "FINISHED";
 
     private int id;
+    private String firebaseKey;
     private int songId;
     private String songTitle;
     private String artist;
     private String genre;
     private int durationSeconds;
+    private String audioUrl;
     private String requesterName;
     private String tableNumber;
     private String notes;
@@ -26,6 +28,7 @@ public class QueueRequestModel implements Serializable {
     private boolean isMyRequest;
     private String status;
     private String createdAt;
+    private long timestamp;
 
     public QueueRequestModel() {
     }
@@ -54,6 +57,30 @@ public class QueueRequestModel implements Serializable {
 
     public void setId(int id) {
         this.id = id;
+    }
+
+    public String getFirebaseKey() {
+        return firebaseKey;
+    }
+
+    public void setFirebaseKey(String firebaseKey) {
+        this.firebaseKey = firebaseKey;
+    }
+
+    public String getAudioUrl() {
+        return audioUrl;
+    }
+
+    public void setAudioUrl(String audioUrl) {
+        this.audioUrl = audioUrl;
+    }
+
+    public long getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(long timestamp) {
+        this.timestamp = timestamp;
     }
 
     public int getSongId() {
