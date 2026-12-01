@@ -51,6 +51,11 @@ Dokumentasi lengkap proyek ini disusun secara terstruktur berdasarkan standar MP
    - Format Markdown: [04_OUTLINE_PRESENTASI_PROPOSAL_KOLABORASI.md](docs/04_OUTLINE_PRESENTASI_PROPOSAL_KOLABORASI.md)
    - Isi: Rangkaian 8 slide materi presentasi proposal di depan kelas.
 
+5. **Dokumen 05: Proposal Proyek Pengembangan Aplikasi Mobile**
+   - Format Word: [05_PROPOSAL_PROYEK_VIBEHUB.docx](docs/05_PROPOSAL_PROYEK_VIBEHUB.docx)
+   - Format Markdown: [05_PROPOSAL_PROYEK_VIBEHUB.md](docs/05_PROPOSAL_PROYEK_VIBEHUB.md)
+   - Isi: Bab I Pendahuluan, Bab II Tinjauan Teknologi, Bab III Gambaran Umum Sistem, Bab IV Metodologi & Jadwal, Bab V Penutup & Lembar Pengesahan.
+
 ---
 
 ## Tech Stack dan Spesifikasi Sistem
