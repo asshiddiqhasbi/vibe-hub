@@ -13,6 +13,9 @@ public class SongModel implements Serializable {
     private String genre;
     private int durationSeconds;
     private String accentColorHex;
+    private String coverUrl;
+    private String audioUrl;
+    private String album;
 
     public SongModel() {
     }
@@ -72,6 +75,30 @@ public class SongModel implements Serializable {
 
     public void setAccentColorHex(String accentColorHex) {
         this.accentColorHex = accentColorHex;
+    }
+
+    public String getCoverUrl() {
+        return coverUrl;
+    }
+
+    public void setCoverUrl(String coverUrl) {
+        this.coverUrl = coverUrl;
+    }
+
+    public String getAudioUrl() {
+        return audioUrl;
+    }
+
+    public void setAudioUrl(String audioUrl) {
+        this.audioUrl = audioUrl;
+    }
+
+    public String getAlbum() {
+        return album;
+    }
+
+    public void setAlbum(String album) {
+        this.album = album;
     }
 
     public String getFormattedDuration() {

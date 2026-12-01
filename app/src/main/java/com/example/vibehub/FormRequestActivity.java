@@ -160,6 +160,8 @@ public class FormRequestActivity extends AppCompatActivity {
                         QueueRequestModel.STATUS_QUEUED,
                         now
                 );
+                newReq.setCoverUrl(selectedSong.getCoverUrl());
+                newReq.setAudioUrl(selectedSong.getAudioUrl());
                 newReq.setTimestamp(System.currentTimeMillis());
                 firebaseRepo.submitRequest(newReq);
                 Toast.makeText(this, "Lagu berhasil dikirim ke antrean kafe!", Toast.LENGTH_SHORT).show();

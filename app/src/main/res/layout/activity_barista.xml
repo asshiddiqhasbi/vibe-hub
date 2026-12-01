@@ -94,6 +94,7 @@
 
             <!-- ==================== VINYL HOST PLAYER CARD ==================== -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardHostPlayer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
@@ -104,6 +105,7 @@
                 app:strokeWidth="1.2dp">
 
                 <LinearLayout
+                    android:id="@+id/layoutHostPlayerBg"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_horizontal"
@@ -113,17 +115,25 @@
                     <!-- Spinning Vinyl Disc (Adapted from MusicHub) -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardBaristaVinyl"
-                        android:layout_width="156dp"
-                        android:layout_height="156dp"
+                        android:layout_width="164dp"
+                        android:layout_height="164dp"
                         app:cardBackgroundColor="@color/vh_surface_alt"
-                        app:cardCornerRadius="78dp"
-                        app:cardElevation="8dp"
+                        app:cardCornerRadius="82dp"
+                        app:cardElevation="10dp"
                         app:strokeColor="@color/vh_accent_purple"
                         app:strokeWidth="2dp">
 
                         <FrameLayout
                             android:layout_width="match_parent"
                             android:layout_height="match_parent">
+
+                            <ImageView
+                                android:id="@+id/ivVinylCover"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="Cover Album Vinyl"
+                                android:scaleType="centerCrop"
+                                android:visibility="gone" />
 
                             <TextView
                                 android:id="@+id/tvVinylInitial"
@@ -141,6 +151,7 @@
                                 android:background="@drawable/vinyl_alur" />
 
                             <View
+                                android:id="@+id/viewVinylHole"
                                 android:layout_width="24dp"
                                 android:layout_height="24dp"
                                 android:layout_gravity="center"
@@ -221,7 +232,7 @@
                             android:textSize="11sp" />
                     </LinearLayout>
 
-                    <!-- Playback Controls -->
+                    <!-- Playback Controls (Shuffle, Prev, Play/Pause, Next, Repeat) -->
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -230,35 +241,57 @@
                         android:orientation="horizontal">
 
                         <ImageButton
+                            android:id="@+id/btnHostShuffle"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="10dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Acak Lagu"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_ctrl_shuffle"
+                            app:tint="@color/vh_text_muted" />
+
+                        <ImageButton
                             android:id="@+id/btnHostRestart"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
                             android:background="@drawable/bg_pill_dark"
                             android:contentDescription="Ulang Lagu"
-                            android:padding="12dp"
+                            android:padding="11dp"
                             android:src="@drawable/ic_skip_prev"
                             app:tint="@color/vh_text_primary" />
 
                         <ImageButton
                             android:id="@+id/btnHostPlayPause"
-                            android:layout_width="64dp"
-                            android:layout_height="64dp"
-                            android:layout_marginHorizontal="20dp"
+                            android:layout_width="62dp"
+                            android:layout_height="62dp"
+                            android:layout_marginHorizontal="16dp"
                             android:background="@drawable/bg_btn_gradient_purple"
                             android:contentDescription="Putar atau Jeda"
-                            android:padding="16dp"
+                            android:padding="15dp"
                             android:src="@drawable/ic_pause"
                             app:tint="#FFFFFF" />
 
                         <ImageButton
                             android:id="@+id/btnHostNext"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
                             android:background="@drawable/bg_pill_dark"
                             android:contentDescription="Lagu Berikutnya"
-                            android:padding="12dp"
+                            android:padding="11dp"
                             android:src="@drawable/ic_skip_next"
                             app:tint="@color/vh_text_primary" />
+
+                        <ImageButton
+                            android:id="@+id/btnHostRepeat"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="10dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Ulangi Antrean"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_ctrl_repeat"
+                            app:tint="@color/vh_text_muted" />
                     </LinearLayout>
 
                 </LinearLayout>

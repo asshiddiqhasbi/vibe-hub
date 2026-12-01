@@ -176,24 +176,34 @@ public class FirebaseRepository {
         String nowStr = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date());
         long baseTime = System.currentTimeMillis();
 
-        QueueRequestModel q1 = new QueueRequestModel(1, "Hati-Hati di Jalan", "Tulus", "Indo Pop", 242,
+        QueueRequestModel q1 = new QueueRequestModel(1, "Nina", ". Feast", "Indie", 252,
                 "Rina", "Meja 02", "Lagu wajib sore di kafe!", 9, false, false, QueueRequestModel.STATUS_PLAYING, nowStr);
+        q1.setCoverUrl("https://res.cloudinary.com/ouo0hwmp/image/upload/v1794279324/yemg9b4fzjvc4jcduozy.jpg");
+        q1.setAudioUrl("https://res.cloudinary.com/ouo0hwmp/video/upload/v1794279332/alhlkywvjbr05i8yhlsu.mp3");
         q1.setTimestamp(baseTime - 50000);
 
-        QueueRequestModel q2 = new QueueRequestModel(2, "Evaluasi", "Hindia", "Indie", 191,
+        QueueRequestModel q2 = new QueueRequestModel(2, "Bersenja Gurau", "Raim Laode", "Indo Pop", 225,
                 "Dimas", "Meja 05", "Semangat buat yang lagi nugas!", 7, false, false, QueueRequestModel.STATUS_QUEUED, nowStr);
+        q2.setCoverUrl("https://res.cloudinary.com/ouo0hwmp/image/upload/v1794279600/lse6utbqhhrkabmm31q0.jpg");
+        q2.setAudioUrl("https://res.cloudinary.com/ouo0hwmp/video/upload/v1794279613/qqsdcuas8nr9raqao1so.mp3");
         q2.setTimestamp(baseTime - 40000);
 
-        QueueRequestModel q3 = new QueueRequestModel(13, "Best Part", "Daniel Caesar ft. H.E.R.", "Chill / R&B", 209,
+        QueueRequestModel q3 = new QueueRequestModel(5, "Best Part (Feat. H.E.R.)", "Daniel Caesar, H.E.R", "Chill / R&B", 209,
                 "Hasbi", "Meja 04", "Biar suasana kafe makin chill", 5, false, false, QueueRequestModel.STATUS_QUEUED, nowStr);
+        q3.setCoverUrl("https://res.cloudinary.com/ouo0hwmp/image/upload/v1794361367/obaxchkyprwwydz0b6ko.jpg");
+        q3.setAudioUrl("https://res.cloudinary.com/ouo0hwmp/video/upload/v1794361371/zdkbzdmcffkyqdxmcfxs.mp4");
         q3.setTimestamp(baseTime - 30000);
 
-        QueueRequestModel q4 = new QueueRequestModel(6, "Dan...", "Sheila On 7", "Akustik", 286,
-                "Alya & Tim", "Meja 01", "Nostalgia bareng anak kampus", 3, false, false, QueueRequestModel.STATUS_QUEUED, nowStr);
+        QueueRequestModel q4 = new QueueRequestModel(3, "ANTIFRAGILE", "LE SSERAFIM", "Indo Pop", 184,
+                "Alya & Tim", "Meja 01", "Biar makin semangat!", 3, false, false, QueueRequestModel.STATUS_QUEUED, nowStr);
+        q4.setCoverUrl("https://res.cloudinary.com/ouo0hwmp/image/upload/v1794202940/wewpf6hyogukszzlzous.jpg");
+        q4.setAudioUrl("https://res.cloudinary.com/ouo0hwmp/video/upload/v1793936022/keshfbw32fgdbarwhznk.mp3");
         q4.setTimestamp(baseTime - 20000);
 
-        QueueRequestModel q5 = new QueueRequestModel(10, "Gala Bunga Matahari", "Sal Priadi", "Indie", 210,
+        QueueRequestModel q5 = new QueueRequestModel(4, "MMG (My Mine Gue)", "Naykilla", "Indie", 195,
                 "Bima", "Meja 07", "Request buat meja sebelah", 2, false, false, QueueRequestModel.STATUS_QUEUED, nowStr);
+        q5.setCoverUrl("https://res.cloudinary.com/ouo0hwmp/image/upload/v1794360278/oo4es3ljxtc8rucf9bhf.jpg");
+        q5.setAudioUrl("https://res.cloudinary.com/ouo0hwmp/video/upload/v1794360285/tz0w5bylc1qufvbttp6w.mp3");
         q5.setTimestamp(baseTime - 10000);
 
         submitRequest(q1);

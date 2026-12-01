@@ -19,6 +19,7 @@ public class QueueRequestModel implements Serializable {
     private String artist;
     private String genre;
     private int durationSeconds;
+    private String coverUrl;
     private String audioUrl;
     private String requesterName;
     private String tableNumber;
@@ -65,6 +66,14 @@ public class QueueRequestModel implements Serializable {
 
     public void setFirebaseKey(String firebaseKey) {
         this.firebaseKey = firebaseKey;
+    }
+
+    public String getCoverUrl() {
+        return coverUrl;
+    }
+
+    public void setCoverUrl(String coverUrl) {
+        this.coverUrl = coverUrl;
     }
 
     public String getAudioUrl() {

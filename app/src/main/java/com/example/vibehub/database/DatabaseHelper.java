@@ -21,7 +21,7 @@ import java.util.Locale;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "vibehub_jukebox.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
     // Tabel Katalog Lagu
     private static final String TABLE_SONGS = "tbl_songs";
@@ -31,6 +31,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COL_S_GENRE = "genre";
     private static final String COL_S_DURATION = "duration_seconds";
     private static final String COL_S_COLOR = "accent_color";
+    private static final String COL_S_COVER = "cover_url";
+    private static final String COL_S_AUDIO = "audio_url";
 
     // Tabel Antrean Request
     private static final String TABLE_QUEUE = "tbl_queue";
@@ -61,7 +63,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COL_S_ARTIST + " TEXT NOT NULL, "
                 + COL_S_GENRE + " TEXT NOT NULL, "
                 + COL_S_DURATION + " INTEGER NOT NULL, "
-                + COL_S_COLOR + " TEXT)";
+                + COL_S_COLOR + " TEXT, "
+                + COL_S_COVER + " TEXT, "
+                + COL_S_AUDIO + " TEXT)";
         db.execSQL(createSongs);
 
         String createQueue = "CREATE TABLE " + TABLE_QUEUE + " ("
@@ -94,21 +98,32 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     private void seedDefaultSongs(SQLiteDatabase db) {
         Object[][] songs = new Object[][]{
-                {"Hati-Hati di Jalan", "Tulus", "Indo Pop", 242, "#1DB954"},
-                {"Evaluasi", "Hindia", "Indie", 191, "#06B6D4"},
-                {"Satu Bulan", "Bernadya", "Indo Pop", 200, "#8B5CF6"},
-                {"Penjaga Hati", "Nadhif Basalamah", "Indo Pop", 260, "#2563EB"},
-                {"Monokrom", "Tulus", "Indo Pop", 214, "#10B981"},
-                {"Dan...", "Sheila On 7", "Akustik", 286, "#F59E0B"},
-                {"Kenangan Manis", "Pamungkas", "Indie", 207, "#EF4444"},
-                {"Sial", "Mahalini", "Indo Pop", 243, "#EC4899"},
-                {"Secukupnya", "Hindia", "Indie", 205, "#14B8A6"},
-                {"Gala Bunga Matahari", "Sal Priadi", "Indie", 210, "#F97316"},
-                {"Alexandra", "Reality Club", "Indie", 232, "#6366F1"},
-                {"Zona Nyaman", "Fourtwnty", "Akustik", 254, "#22C55E"},
-                {"Best Part", "Daniel Caesar ft. H.E.R.", "Chill / R&B", 209, "#8B5CF6"},
-                {"Slow Dancing in the Dark", "Joji", "Chill / R&B", 209, "#06B6D4"},
-                {"Yellow", "Coldplay", "Akustik", 267, "#EAB308"}
+                // Lagu asli terintegrasi dari katalog MusicHub (Cloudinary Audio + Cover Art)
+                {"Nina", ". Feast", "Indie", 252, "#06B6D4",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794279324/yemg9b4fzjvc4jcduozy.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794279332/alhlkywvjbr05i8yhlsu.mp3"},
+                {"Bersenja Gurau", "Raim Laode", "Indo Pop", 225, "#1DB954",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794279600/lse6utbqhhrkabmm31q0.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794279613/qqsdcuas8nr9raqao1so.mp3"},
+                {"ANTIFRAGILE", "LE SSERAFIM", "Indo Pop", 184, "#8B5CF6",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794202940/wewpf6hyogukszzlzous.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1793936022/keshfbw32fgdbarwhznk.mp3"},
+                {"MMG (My Mine Gue)", "Naykilla", "Indie", 195, "#EC4899",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794360278/oo4es3ljxtc8rucf9bhf.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794360285/tz0w5bylc1qufvbttp6w.mp3"},
+                {"Best Part (Feat. H.E.R.)", "Daniel Caesar, H.E.R", "Chill / R&B", 209, "#F59E0B",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794361367/obaxchkyprwwydz0b6ko.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794361371/zdkbzdmcffkyqdxmcfxs.mp4"},
+                {"Confidence", "Justin Bieber, Chance The Rapper", "Chill / R&B", 248, "#2563EB",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794361992/uhjyn4ehpbqnwelbkjab.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794361981/d3dtbcuyzvidcdzysrlv.mp4"},
+                // Katalog tambahan kafe
+                {"Hati-Hati di Jalan", "Tulus", "Indo Pop", 242, "#1DB954", "", ""},
+                {"Evaluasi", "Hindia", "Indie", 191, "#06B6D4", "", ""},
+                {"Satu Bulan", "Bernadya", "Indo Pop", 200, "#8B5CF6", "", ""},
+                {"Dan...", "Sheila On 7", "Akustik", 286, "#F59E0B", "", ""},
+                {"Zona Nyaman", "Fourtwnty", "Akustik", 254, "#22C55E", "", ""},
+                {"Yellow", "Coldplay", "Akustik", 267, "#EAB308", "", ""}
         };
 
         for (Object[] s : songs) {
@@ -118,6 +133,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             cv.put(COL_S_GENRE, (String) s[2]);
             cv.put(COL_S_DURATION, (Integer) s[3]);
             cv.put(COL_S_COLOR, (String) s[4]);
+            cv.put(COL_S_COVER, (String) s[5]);
+            cv.put(COL_S_AUDIO, (String) s[6]);
             db.insert(TABLE_SONGS, null, cv);
         }
     }
@@ -175,6 +192,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         cursor.getInt(cursor.getColumnIndexOrThrow(COL_S_DURATION)),
                         cursor.getString(cursor.getColumnIndexOrThrow(COL_S_COLOR))
                 );
+                s.setCoverUrl(cursor.getString(cursor.getColumnIndexOrThrow(COL_S_COVER)));
+                s.setAudioUrl(cursor.getString(cursor.getColumnIndexOrThrow(COL_S_AUDIO)));
                 list.add(s);
             } while (cursor.moveToNext());
         }

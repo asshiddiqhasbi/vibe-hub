@@ -5,20 +5,33 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.palette.graphics.Palette;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.target.CustomTarget;
+import com.bumptech.glide.request.transition.Transition;
 import com.example.vibehub.adapter.BaristaQueueAdapter;
 import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.model.QueueRequestModel;
@@ -28,16 +41,24 @@ import com.google.firebase.database.ValueEventListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 
 public class BaristaActivity extends AppCompatActivity implements BaristaAudioService.ServiceListener {
+
+    private static final int REPEAT_OFF = 0;
+    private static final int REPEAT_ALL = 1;
+    private static final int REPEAT_ONE = 2;
 
     private FirebaseRepository firebaseRepo;
     private ValueEventListener queueListener;
     private BaristaAudioService audioService;
     private boolean isBound = false;
 
-    private ImageButton btnBaristaBack, btnHostRestart, btnHostPlayPause, btnHostNext;
+    private ImageButton btnBaristaBack, btnHostShuffle, btnHostRestart, btnHostPlayPause, btnHostNext, btnHostRepeat;
     private MaterialCardView cardBaristaVinyl;
+    private LinearLayout layoutHostPlayerBg;
+    private ImageView ivVinylCover;
+    private View viewVinylHole;
     private TextView tvVinylInitial, tvHostTitle, tvHostArtist, tvHostRequester, tvHostElapsed, tvHostDuration;
     private TextView tvHostQueueCount, tvHostEmptyQueue;
     private SeekBar seekBarHost;
@@ -47,6 +68,11 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private final ArrayList<QueueRequestModel> queueList = new ArrayList<>();
     private QueueRequestModel currentPlaying;
     private String lastStartedKey = "";
+    private String lastCoverLoaded = "";
+
+    private boolean isShuffle = false;
+    private int repeatMode = REPEAT_OFF;
+    private final Random random = new Random();
 
     private ObjectAnimator vinylAnimator;
 
@@ -148,7 +174,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
     private void initViews() {
         btnBaristaBack = findViewById(R.id.btnBaristaBack);
+        layoutHostPlayerBg = findViewById(R.id.layoutHostPlayerBg);
         cardBaristaVinyl = findViewById(R.id.cardBaristaVinyl);
+        ivVinylCover = findViewById(R.id.ivVinylCover);
+        viewVinylHole = findViewById(R.id.viewVinylHole);
         tvVinylInitial = findViewById(R.id.tvVinylInitial);
         tvHostTitle = findViewById(R.id.tvHostTitle);
         tvHostArtist = findViewById(R.id.tvHostArtist);
@@ -156,9 +185,11 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         seekBarHost = findViewById(R.id.seekBarHost);
         tvHostElapsed = findViewById(R.id.tvHostElapsed);
         tvHostDuration = findViewById(R.id.tvHostDuration);
+        btnHostShuffle = findViewById(R.id.btnHostShuffle);
         btnHostRestart = findViewById(R.id.btnHostRestart);
         btnHostPlayPause = findViewById(R.id.btnHostPlayPause);
         btnHostNext = findViewById(R.id.btnHostNext);
+        btnHostRepeat = findViewById(R.id.btnHostRepeat);
         tvHostQueueCount = findViewById(R.id.tvHostQueueCount);
         rvBaristaQueue = findViewById(R.id.rvBaristaQueue);
         tvHostEmptyQueue = findViewById(R.id.tvHostEmptyQueue);
@@ -211,6 +242,30 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
         btnHostNext.setOnClickListener(v -> advanceAndPlayNext());
 
+        btnHostShuffle.setOnClickListener(v -> {
+            isShuffle = !isShuffle;
+            int tint = ContextCompat.getColor(this, isShuffle ? R.color.vh_accent_green : R.color.vh_text_muted);
+            btnHostShuffle.setColorFilter(tint);
+            Toast.makeText(this, isShuffle ? "Mode Acak: Aktif" : "Mode Acak: Mati", Toast.LENGTH_SHORT).show();
+        });
+
+        btnHostRepeat.setOnClickListener(v -> {
+            repeatMode = (repeatMode + 1) % 3;
+            if (repeatMode == REPEAT_OFF) {
+                btnHostRepeat.setImageResource(R.drawable.ic_ctrl_repeat);
+                btnHostRepeat.setColorFilter(ContextCompat.getColor(this, R.color.vh_text_muted));
+                Toast.makeText(this, "Ulang: Mati", Toast.LENGTH_SHORT).show();
+            } else if (repeatMode == REPEAT_ALL) {
+                btnHostRepeat.setImageResource(R.drawable.ic_ctrl_repeat);
+                btnHostRepeat.setColorFilter(ContextCompat.getColor(this, R.color.vh_accent_green));
+                Toast.makeText(this, "Ulang: Semua Antrean", Toast.LENGTH_SHORT).show();
+            } else {
+                btnHostRepeat.setImageResource(R.drawable.ic_ctrl_repeat_one);
+                btnHostRepeat.setColorFilter(ContextCompat.getColor(this, R.color.vh_accent_green));
+                Toast.makeText(this, "Ulang: Satu Lagu", Toast.LENGTH_SHORT).show();
+            }
+        });
+
         seekBarHost.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -237,18 +292,39 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             tvHostArtist.setText(currentPlaying.getArtist() + " • " + currentPlaying.getGenre());
             tvHostRequester.setText("Request " + currentPlaying.getTableNumber() + " • " + currentPlaying.getRequesterName());
             tvHostDuration.setText(currentPlaying.getFormattedDuration());
-            String initial = (currentPlaying.getSongTitle() != null && !currentPlaying.getSongTitle().isEmpty())
-                    ? currentPlaying.getSongTitle().substring(0, 1).toUpperCase()
-                    : "♪";
-            tvVinylInitial.setText(initial);
             seekBarHost.setMax(currentPlaying.getDurationSeconds());
+
+            String coverUrl = currentPlaying.getCoverUrl();
+            if (coverUrl != null && !coverUrl.trim().isEmpty()) {
+                ivVinylCover.setVisibility(View.VISIBLE);
+                tvVinylInitial.setVisibility(View.GONE);
+                viewVinylHole.setVisibility(View.VISIBLE);
+                if (!coverUrl.equals(lastCoverLoaded)) {
+                    lastCoverLoaded = coverUrl;
+                    loadCoverAndPalette(coverUrl);
+                }
+            } else {
+                lastCoverLoaded = "";
+                ivVinylCover.setVisibility(View.GONE);
+                tvVinylInitial.setVisibility(View.VISIBLE);
+                viewVinylHole.setVisibility(View.GONE);
+                String initial = (currentPlaying.getSongTitle() != null && !currentPlaying.getSongTitle().isEmpty())
+                        ? currentPlaying.getSongTitle().substring(0, 1).toUpperCase()
+                        : "♪";
+                tvVinylInitial.setText(initial);
+                resetPlayerGradient();
+            }
         } else {
+            lastCoverLoaded = "";
             tvHostTitle.setText("Belum Ada Lagu Aktif");
             tvHostArtist.setText("Menunggu request dari pengunjung");
             tvHostRequester.setText("Sound System Idle");
+            ivVinylCover.setVisibility(View.GONE);
+            tvVinylInitial.setVisibility(View.VISIBLE);
             tvVinylInitial.setText("♪");
             tvHostElapsed.setText("00:00");
             tvHostDuration.setText("00:00");
+            resetPlayerGradient();
         }
 
         adapter.notifyDataSetChanged();
@@ -257,19 +333,61 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         rvBaristaQueue.setVisibility(queueList.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
+    private void loadCoverAndPalette(String coverUrl) {
+        Glide.with(this)
+                .asBitmap()
+                .load(coverUrl)
+                .into(new CustomTarget<Bitmap>() {
+                    @Override
+                    public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
+                        ivVinylCover.setImageBitmap(resource);
+                        Palette.from(resource).generate(palette -> {
+                            if (palette == null) return;
+                            int dominant = palette.getDarkVibrantColor(
+                                    palette.getDarkMutedColor(Color.parseColor("#2A1F4D")));
+                            int blended = ColorUtils.blendARGB(dominant, Color.parseColor("#17171F"), 0.45f);
+                            GradientDrawable grad = new GradientDrawable(
+                                    GradientDrawable.Orientation.TOP_BOTTOM,
+                                    new int[]{blended, Color.parseColor("#17171F")}
+                            );
+                            grad.setCornerRadius(48f);
+                            layoutHostPlayerBg.setBackground(grad);
+                        });
+                    }
+
+                    @Override
+                    public void onLoadCleared(@Nullable Drawable placeholder) {}
+                });
+    }
+
+    private void resetPlayerGradient() {
+        layoutHostPlayerBg.setBackgroundColor(Color.TRANSPARENT);
+    }
+
     private void startTrackInService(QueueRequestModel track) {
         Intent intent = new Intent(this, BaristaAudioService.class);
         intent.setAction(BaristaAudioService.ACTION_PLAY);
         intent.putExtra(BaristaAudioService.EXTRA_TITLE, track.getSongTitle());
         intent.putExtra(BaristaAudioService.EXTRA_ARTIST, track.getArtist());
         intent.putExtra(BaristaAudioService.EXTRA_DURATION, track.getDurationSeconds());
-        if (track.getAudioUrl() != null) {
+        if (track.getAudioUrl() != null && !track.getAudioUrl().trim().isEmpty()) {
             intent.putExtra(BaristaAudioService.EXTRA_AUDIO_URL, track.getAudioUrl());
         }
         ContextCompat.startForegroundService(this, intent);
     }
 
     private void advanceAndPlayNext() {
+        if (repeatMode == REPEAT_ONE && currentPlaying != null) {
+            startTrackInService(currentPlaying);
+            return;
+        }
+        if (isShuffle && queueList.size() > 1) {
+            QueueRequestModel randomPick = queueList.get(random.nextInt(queueList.size()));
+            String currentKey = currentPlaying != null ? currentPlaying.getFirebaseKey() : null;
+            firebaseRepo.playSpecificRequestNow(randomPick.getFirebaseKey(), currentKey);
+            Toast.makeText(this, "Acak: " + randomPick.getSongTitle(), Toast.LENGTH_SHORT).show();
+            return;
+        }
         QueueRequestModel next = firebaseRepo.advanceNextTrack(currentPlaying, queueList);
         if (next != null) {
             Toast.makeText(this, "Auto-Play: " + next.getSongTitle(), Toast.LENGTH_SHORT).show();
