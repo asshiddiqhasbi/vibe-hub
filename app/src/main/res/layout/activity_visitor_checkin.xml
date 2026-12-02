@@ -113,44 +113,60 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
+                <EditText
+                    android:id="@+id/etTableCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_input_dark"
+                    android:hint="Contoh: 04 atau Meja 04"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingHorizontal="14dp"
+                    android:textColor="@color/vh_text_primary"
+                    android:textColorHint="@color/vh_text_muted"
+                    android:textSize="14sp" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center_vertical"
+                    android:layout_marginTop="10dp"
                     android:orientation="horizontal">
-
-                    <EditText
-                        android:id="@+id/etTableCode"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_input_dark"
-                        android:hint="Contoh: 04 atau Meja 04"
-                        android:inputType="text"
-                        android:maxLines="1"
-                        android:paddingHorizontal="14dp"
-                        android:textColor="@color/vh_text_primary"
-                        android:textColorHint="@color/vh_text_muted"
-                        android:textSize="14sp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSimScanQr"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
                         android:backgroundTint="@color/vh_surface_alt"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:paddingHorizontal="12dp"
-                        android:text="Scan QR"
+                        android:text="Kamera Scan QR"
                         android:textAllCaps="false"
                         android:textColor="@color/vh_accent_cyan"
                         android:textSize="12sp"
                         android:textStyle="bold"
-                        app:cornerRadius="14dp"
+                        app:cornerRadius="12dp"
                         app:strokeColor="@color/vh_accent_cyan"
+                        app:strokeWidth="1dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnUploadQr"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/vh_surface_alt"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Upload Gambar QR"
+                        android:textAllCaps="false"
+                        android:textColor="@color/vh_accent_green"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="@color/vh_accent_green"
                         app:strokeWidth="1dp" />
                 </LinearLayout>
 

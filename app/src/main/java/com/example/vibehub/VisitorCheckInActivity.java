@@ -3,6 +3,9 @@ package com.example.vibehub;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -12,16 +15,27 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
+import com.google.zxing.MultiFormatReader;
+import com.google.zxing.RGBLuminanceSource;
+import com.google.zxing.Result;
+import com.google.zxing.common.GlobalHistogramBinarizer;
+import com.google.zxing.common.HybridBinarizer;
 import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanOptions;
 
+import java.io.InputStream;
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
 
 public class VisitorCheckInActivity extends AppCompatActivity {
 
@@ -30,7 +44,7 @@ public class VisitorCheckInActivity extends AppCompatActivity {
     private SharedPreferences prefs;
     private ImageButton btnCheckinBack;
     private EditText etTableCode;
-    private MaterialButton btnSimScanQr, btnCheckinSubmit;
+    private MaterialButton btnSimScanQr, btnUploadQr, btnCheckinSubmit;
     private ChipGroup chipGroupTables;
     private TextView tvAutoIdentityPreview;
 
@@ -41,17 +55,23 @@ public class VisitorCheckInActivity extends AppCompatActivity {
             new ScanContract(),
             result -> {
                 if (result.getContents() != null) {
-                    String qrCodeResult = normalizeTableInput(result.getContents());
-                    isUpdatingFromChip = true;
-                    selectedTable = qrCodeResult;
-                    etTableCode.setText(qrCodeResult);
-                    etTableCode.setSelection(qrCodeResult.length());
-                    highlightMatchingChip(qrCodeResult);
-                    updatePreview(qrCodeResult);
-                    isUpdatingFromChip = false;
-                    Toast.makeText(this, "QR Meja terbaca: " + qrCodeResult, Toast.LENGTH_SHORT).show();
+                    applyScannedTableCode(result.getContents());
                 } else {
                     Toast.makeText(this, "Scan QR dibatalkan", Toast.LENGTH_SHORT).show();
+                }
+            }
+    );
+
+    private final ActivityResultLauncher<String> galleryQrLauncher = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri != null) {
+                    String decoded = decodeQrFromUri(uri);
+                    if (decoded != null && !decoded.trim().isEmpty()) {
+                        applyScannedTableCode(decoded);
+                    } else {
+                        Toast.makeText(this, "QR Code tidak ditemukan pada gambar ini", Toast.LENGTH_LONG).show();
+                    }
                 }
             }
     );
@@ -73,9 +93,22 @@ public class VisitorCheckInActivity extends AppCompatActivity {
         btnCheckinBack = findViewById(R.id.btnCheckinBack);
         etTableCode = findViewById(R.id.etTableCode);
         btnSimScanQr = findViewById(R.id.btnSimScanQr);
+        btnUploadQr = findViewById(R.id.btnUploadQr);
         chipGroupTables = findViewById(R.id.chipGroupTables);
         tvAutoIdentityPreview = findViewById(R.id.tvAutoIdentityPreview);
         btnCheckinSubmit = findViewById(R.id.btnCheckinSubmit);
+    }
+
+    private void applyScannedTableCode(String rawContents) {
+        String qrCodeResult = normalizeTableInput(rawContents);
+        isUpdatingFromChip = true;
+        selectedTable = qrCodeResult;
+        etTableCode.setText(qrCodeResult);
+        etTableCode.setSelection(qrCodeResult.length());
+        highlightMatchingChip(qrCodeResult);
+        updatePreview(qrCodeResult);
+        isUpdatingFromChip = false;
+        Toast.makeText(this, "QR Meja terbaca: " + qrCodeResult, Toast.LENGTH_SHORT).show();
     }
 
     private void setupTableChips() {
@@ -154,13 +187,16 @@ public class VisitorCheckInActivity extends AppCompatActivity {
 
         btnSimScanQr.setOnClickListener(v -> {
             ScanOptions options = new ScanOptions();
+            options.setCaptureActivity(PortraitCaptureActivity.class);
             options.setDesiredBarcodeFormats(ScanOptions.QR_CODE);
-            options.setPrompt("Arahkan kamera ke QR Code Meja Kafe");
+            options.setPrompt("Arahkan kamera ke QR Meja (Vol+ untuk Lampu Flash)");
             options.setCameraId(0);
             options.setBeepEnabled(true);
             options.setOrientationLocked(true);
             qrLauncher.launch(options);
         });
+
+        btnUploadQr.setOnClickListener(v -> galleryQrLauncher.launch("image/*"));
 
         btnCheckinSubmit.setOnClickListener(v -> {
             String raw = etTableCode.getText().toString().trim();
@@ -181,6 +217,45 @@ public class VisitorCheckInActivity extends AppCompatActivity {
             startActivity(new Intent(VisitorCheckInActivity.this, PengunjungActivity.class));
             finish();
         });
+    }
+
+    private String decodeQrFromUri(Uri uri) {
+        try (InputStream is = getContentResolver().openInputStream(uri)) {
+            if (is == null) return null;
+            Bitmap bitmap = BitmapFactory.decodeStream(is);
+            if (bitmap == null) return null;
+
+            // Skala ulang bila terlalu besar agar cepat dan hemat memori
+            int maxDim = 900;
+            if (bitmap.getWidth() > maxDim || bitmap.getHeight() > maxDim) {
+                float scale = Math.min((float) maxDim / bitmap.getWidth(), (float) maxDim / bitmap.getHeight());
+                bitmap = Bitmap.createScaledBitmap(bitmap,
+                        Math.round(bitmap.getWidth() * scale),
+                        Math.round(bitmap.getHeight() * scale),
+                        true);
+            }
+
+            int width = bitmap.getWidth();
+            int height = bitmap.getHeight();
+            int[] pixels = new int[width * height];
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+
+            RGBLuminanceSource source = new RGBLuminanceSource(width, height, pixels);
+            Map<DecodeHintType, Object> hints = new EnumMap<>(DecodeHintType.class);
+            hints.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
+
+            MultiFormatReader reader = new MultiFormatReader();
+            try {
+                Result res = reader.decode(new BinaryBitmap(new HybridBinarizer(source)), hints);
+                return res.getText();
+            } catch (Exception e) {
+                // Fallback untuk gambar kontras rendah / foto layar
+                Result res = reader.decode(new BinaryBitmap(new GlobalHistogramBinarizer(source)), hints);
+                return res.getText();
+            }
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private String normalizeTableInput(String input) {
