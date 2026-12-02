@@ -271,13 +271,31 @@
                     android:layout_height="50dp"
                     android:layout_marginTop="16dp"
                     android:background="@drawable/bg_btn_gradient_green"
-                    android:text="Masuk sebagai Pengunjung →"
+                    android:text="Check-In Meja →"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     app:backgroundTint="@null"
                     app:cornerRadius="14dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGantiMejaMain"
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/vh_surface_alt"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Ganti Meja / Scan QR Ulang"
+                    android:textAllCaps="false"
+                    android:textColor="@color/vh_accent_cyan"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/vh_accent_cyan"
+                    app:strokeWidth="1dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

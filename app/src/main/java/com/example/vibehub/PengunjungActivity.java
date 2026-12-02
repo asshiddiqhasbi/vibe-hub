@@ -55,7 +55,7 @@ public class PengunjungActivity extends AppCompatActivity {
 
     // Header
     private ImageButton btnBackRole;
-    private TextView tvHeaderTableInfo;
+    private TextView tvHeaderTableInfo, btnVisitorLogout;
 
     // Tabs
     private LinearLayout tabQueue, tabCatalog, tabHistory;
@@ -226,6 +226,7 @@ public class PengunjungActivity extends AppCompatActivity {
     private void initViews() {
         btnBackRole = findViewById(R.id.btnBackRole);
         tvHeaderTableInfo = findViewById(R.id.tvHeaderTableInfo);
+        btnVisitorLogout = findViewById(R.id.btnVisitorLogout);
 
         tabQueue = findViewById(R.id.tabQueue);
         tabCatalog = findViewById(R.id.tabCatalog);
@@ -316,6 +317,12 @@ public class PengunjungActivity extends AppCompatActivity {
 
         tvHeaderTableInfo.setOnClickListener(v -> {
             startActivity(new Intent(PengunjungActivity.this, VisitorCheckInActivity.class));
+        });
+
+        btnVisitorLogout.setOnClickListener(v -> {
+            prefs.edit().putBoolean(VisitorCheckInActivity.KEY_VISITOR_CHECKED_IN, false).apply();
+            Toast.makeText(this, "Checkout meja berhasil", Toast.LENGTH_SHORT).show();
+            finish();
         });
 
         bottomNavPengunjung.setOnItemSelectedListener(item -> {
