@@ -314,6 +314,10 @@ public class PengunjungActivity extends AppCompatActivity {
     private void setupListeners() {
         btnBackRole.setOnClickListener(v -> finish());
 
+        tvHeaderTableInfo.setOnClickListener(v -> {
+            startActivity(new Intent(PengunjungActivity.this, VisitorCheckInActivity.class));
+        });
+
         bottomNavPengunjung.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             tabQueue.setVisibility(id == R.id.nav_queue ? View.VISIBLE : View.GONE);
@@ -366,11 +370,15 @@ public class PengunjungActivity extends AppCompatActivity {
         });
 
         btnSaveSession.setOnClickListener(v -> {
-            String name = etSessionName.getText().toString().trim();
             String table = etSessionTable.getText().toString().trim();
-            if (name.isEmpty() || table.isEmpty()) {
-                Toast.makeText(this, "Nama dan nomor meja wajib diisi", Toast.LENGTH_SHORT).show();
+            if (table.isEmpty()) {
+                Toast.makeText(this, "Nomor meja wajib diisi", Toast.LENGTH_SHORT).show();
                 return;
+            }
+            String name = etSessionName.getText().toString().trim();
+            if (name.isEmpty()) {
+                name = "Tamu " + table;
+                etSessionName.setText(name);
             }
             prefs.edit().putString(KEY_USER_NAME, name).putString(KEY_TABLE_NUM, table).apply();
             updateHeaderSession(name, table);

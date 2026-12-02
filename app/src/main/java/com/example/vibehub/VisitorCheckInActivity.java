@@ -2,19 +2,24 @@ package com.example.vibehub;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
-import android.widget.ArrayAdapter;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 
-import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Random;
 
 public class VisitorCheckInActivity extends AppCompatActivity {
 
@@ -22,11 +27,13 @@ public class VisitorCheckInActivity extends AppCompatActivity {
 
     private SharedPreferences prefs;
     private ImageButton btnCheckinBack;
-    private EditText etCheckinName;
-    private Spinner spinnerTableNumber;
-    private MaterialButton btnCheckinSubmit;
+    private EditText etTableCode;
+    private MaterialButton btnSimScanQr, btnCheckinSubmit;
+    private ChipGroup chipGroupTables;
+    private TextView tvAutoIdentityPreview;
 
-    private final ArrayList<String> tableList = new ArrayList<>();
+    private String selectedTable = "Meja 04";
+    private boolean isUpdatingFromChip = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,63 +43,144 @@ public class VisitorCheckInActivity extends AppCompatActivity {
         prefs = getSharedPreferences(PengunjungActivity.PREFS_NAME, MODE_PRIVATE);
 
         initViews();
-        setupTableSpinner();
+        setupTableChips();
         prefillExistingSession();
         setupListeners();
     }
 
     private void initViews() {
         btnCheckinBack = findViewById(R.id.btnCheckinBack);
-        etCheckinName = findViewById(R.id.etCheckinName);
-        spinnerTableNumber = findViewById(R.id.spinnerTableNumber);
+        etTableCode = findViewById(R.id.etTableCode);
+        btnSimScanQr = findViewById(R.id.btnSimScanQr);
+        chipGroupTables = findViewById(R.id.chipGroupTables);
+        tvAutoIdentityPreview = findViewById(R.id.tvAutoIdentityPreview);
         btnCheckinSubmit = findViewById(R.id.btnCheckinSubmit);
     }
 
-    private void setupTableSpinner() {
-        for (int i = 1; i <= 15; i++) {
-            tableList.add(String.format(Locale.getDefault(), "Meja %02d", i));
+    private void setupTableChips() {
+        int bgDefault = ContextCompat.getColor(this, R.color.vh_surface_alt);
+        int bgChecked = ContextCompat.getColor(this, R.color.vh_accent_cyan_soft);
+        int strokeDefault = ContextCompat.getColor(this, R.color.vh_stroke);
+        int strokeChecked = ContextCompat.getColor(this, R.color.vh_accent_cyan);
+        int textPrimary = ContextCompat.getColor(this, R.color.vh_text_primary);
+
+        int[][] states = new int[][]{
+                new int[]{android.R.attr.state_checked},
+                new int[]{}
+        };
+
+        ColorStateList bgColors = new ColorStateList(states, new int[]{bgChecked, bgDefault});
+        ColorStateList strokeColors = new ColorStateList(states, new int[]{strokeChecked, strokeDefault});
+
+        for (int i = 1; i <= 12; i++) {
+            String label = String.format(Locale.getDefault(), "Meja %02d", i);
+            Chip chip = new Chip(this);
+            chip.setText(label);
+            chip.setCheckable(true);
+            chip.setCheckedIconVisible(false);
+            chip.setTextColor(textPrimary);
+            chip.setTextSize(12f);
+            chip.setChipBackgroundColor(bgColors);
+            chip.setChipStrokeColor(strokeColors);
+            chip.setChipStrokeWidth(2f);
+            chip.setTag(label);
+
+            chip.setOnClickListener(v -> {
+                isUpdatingFromChip = true;
+                selectedTable = label;
+                etTableCode.setText(label);
+                etTableCode.setSelection(label.length());
+                updatePreview(label);
+                isUpdatingFromChip = false;
+            });
+
+            chipGroupTables.addView(chip);
         }
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_spinner_dropdown_item,
-                tableList
-        );
-        spinnerTableNumber.setAdapter(adapter);
     }
 
     private void prefillExistingSession() {
-        String existingName = prefs.getString(PengunjungActivity.KEY_USER_NAME, "");
         String existingTable = prefs.getString(PengunjungActivity.KEY_TABLE_NUM, "Meja 04");
-        if (!existingName.isEmpty()) {
-            etCheckinName.setText(existingName);
-        }
-        int idx = tableList.indexOf(existingTable);
-        if (idx >= 0) {
-            spinnerTableNumber.setSelection(idx);
+        selectedTable = existingTable;
+        etTableCode.setText(existingTable);
+        highlightMatchingChip(existingTable);
+        updatePreview(existingTable);
+    }
+
+    private void highlightMatchingChip(String tableLabel) {
+        for (int i = 0; i < chipGroupTables.getChildCount(); i++) {
+            Chip c = (Chip) chipGroupTables.getChildAt(i);
+            if (tableLabel.equalsIgnoreCase((String) c.getTag())) {
+                c.setChecked(true);
+                break;
+            }
         }
     }
 
     private void setupListeners() {
         btnCheckinBack.setOnClickListener(v -> finish());
 
-        btnCheckinSubmit.setOnClickListener(v -> {
-            String name = etCheckinName.getText().toString().trim();
-            String table = (String) spinnerTableNumber.getSelectedItem();
+        etTableCode.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (isUpdatingFromChip) return;
+                String normalized = normalizeTableInput(s.toString());
+                selectedTable = normalized;
+                updatePreview(normalized);
+                highlightMatchingChip(normalized);
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
 
-            if (name.isEmpty()) {
-                etCheckinName.setError("Nama panggilan wajib diisi");
+        btnSimScanQr.setOnClickListener(v -> {
+            int randomTable = 1 + new Random().nextInt(12);
+            String qrCodeResult = String.format(Locale.getDefault(), "Meja %02d", randomTable);
+            isUpdatingFromChip = true;
+            selectedTable = qrCodeResult;
+            etTableCode.setText(qrCodeResult);
+            highlightMatchingChip(qrCodeResult);
+            updatePreview(qrCodeResult);
+            isUpdatingFromChip = false;
+            Toast.makeText(this, "Simulasi QR Meja terbaca: " + qrCodeResult, Toast.LENGTH_SHORT).show();
+        });
+
+        btnCheckinSubmit.setOnClickListener(v -> {
+            String raw = etTableCode.getText().toString().trim();
+            if (raw.isEmpty()) {
+                etTableCode.setError("Masukkan kode atau pilih nomor meja");
                 return;
             }
+            String finalTable = normalizeTableInput(raw);
+            String autoName = "Tamu " + finalTable;
 
             prefs.edit()
-                    .putString(PengunjungActivity.KEY_USER_NAME, name)
-                    .putString(PengunjungActivity.KEY_TABLE_NUM, table)
+                    .putString(PengunjungActivity.KEY_USER_NAME, autoName)
+                    .putString(PengunjungActivity.KEY_TABLE_NUM, finalTable)
                     .putBoolean(KEY_VISITOR_CHECKED_IN, true)
                     .apply();
 
-            Toast.makeText(this, "Check-In " + table + " berhasil!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Check-In " + finalTable + " berhasil!", Toast.LENGTH_SHORT).show();
             startActivity(new Intent(VisitorCheckInActivity.this, PengunjungActivity.class));
             finish();
         });
+    }
+
+    private String normalizeTableInput(String input) {
+        String clean = input.trim();
+        if (clean.isEmpty()) return "Meja 01";
+        if (clean.matches("\\d{1,2}")) {
+            int num = Integer.parseInt(clean);
+            return String.format(Locale.getDefault(), "Meja %02d", num);
+        }
+        if (clean.toUpperCase(Locale.getDefault()).startsWith("MEJA-")) {
+            String numPart = clean.substring(5).trim();
+            if (numPart.matches("\\d{1,2}")) {
+                return String.format(Locale.getDefault(), "Meja %02d", Integer.parseInt(numPart));
+            }
+        }
+        return clean;
+    }
+
+    private void updatePreview(String table) {
+        tvAutoIdentityPreview.setText("Identitas Otomatis: Tamu " + table);
     }
 }
