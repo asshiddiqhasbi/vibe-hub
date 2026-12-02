@@ -18,6 +18,14 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.VibeHub">
         <activity
+            android:name=".BaristaLoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".VisitorCheckInActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".BaristaActivity"
             android:exported="false" />
         <activity

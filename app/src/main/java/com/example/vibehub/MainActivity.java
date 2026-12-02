@@ -1,8 +1,8 @@
 package com.example.vibehub;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -43,12 +43,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void masukModePengunjung() {
-        Intent intent = new Intent(MainActivity.this, PengunjungActivity.class);
-        startActivity(intent);
+        SharedPreferences prefs = getSharedPreferences(PengunjungActivity.PREFS_NAME, MODE_PRIVATE);
+        boolean isCheckedIn = prefs.getBoolean(VisitorCheckInActivity.KEY_VISITOR_CHECKED_IN, false);
+        if (isCheckedIn) {
+            startActivity(new Intent(MainActivity.this, PengunjungActivity.class));
+        } else {
+            startActivity(new Intent(MainActivity.this, VisitorCheckInActivity.class));
+        }
     }
 
     private void masukModeBarista() {
-        Intent intent = new Intent(MainActivity.this, BaristaActivity.class);
-        startActivity(intent);
+        SharedPreferences prefs = getSharedPreferences(PengunjungActivity.PREFS_NAME, MODE_PRIVATE);
+        boolean isLoggedIn = prefs.getBoolean(BaristaLoginActivity.KEY_BARISTA_LOGGED_IN, false);
+        if (isLoggedIn) {
+            startActivity(new Intent(MainActivity.this, BaristaActivity.class));
+        } else {
+            startActivity(new Intent(MainActivity.this, BaristaLoginActivity.class));
+        }
     }
 }
