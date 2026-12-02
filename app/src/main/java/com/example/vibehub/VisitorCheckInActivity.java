@@ -108,7 +108,7 @@ public class VisitorCheckInActivity extends AppCompatActivity {
         highlightMatchingChip(qrCodeResult);
         updatePreview(qrCodeResult);
         isUpdatingFromChip = false;
-        Toast.makeText(this, "QR Meja terbaca: " + qrCodeResult, Toast.LENGTH_SHORT).show();
+        completeCheckIn(qrCodeResult);
     }
 
     private void setupTableChips() {
@@ -204,19 +204,21 @@ public class VisitorCheckInActivity extends AppCompatActivity {
                 etTableCode.setError("Masukkan kode atau pilih nomor meja");
                 return;
             }
-            String finalTable = normalizeTableInput(raw);
-            String autoName = "Tamu " + finalTable;
-
-            prefs.edit()
-                    .putString(PengunjungActivity.KEY_USER_NAME, autoName)
-                    .putString(PengunjungActivity.KEY_TABLE_NUM, finalTable)
-                    .putBoolean(KEY_VISITOR_CHECKED_IN, true)
-                    .apply();
-
-            Toast.makeText(this, "Check-In " + finalTable + " berhasil!", Toast.LENGTH_SHORT).show();
-            startActivity(new Intent(VisitorCheckInActivity.this, PengunjungActivity.class));
-            finish();
+            completeCheckIn(normalizeTableInput(raw));
         });
+    }
+
+    private void completeCheckIn(String finalTable) {
+        String autoName = "Tamu " + finalTable;
+        prefs.edit()
+                .putString(PengunjungActivity.KEY_USER_NAME, autoName)
+                .putString(PengunjungActivity.KEY_TABLE_NUM, finalTable)
+                .putBoolean(KEY_VISITOR_CHECKED_IN, true)
+                .apply();
+
+        Toast.makeText(this, "Check-In " + finalTable + " berhasil!", Toast.LENGTH_SHORT).show();
+        startActivity(new Intent(VisitorCheckInActivity.this, PengunjungActivity.class));
+        finish();
     }
 
     private String decodeQrFromUri(Uri uri) {
@@ -226,7 +228,7 @@ public class VisitorCheckInActivity extends AppCompatActivity {
             if (bitmap == null) return null;
 
             // Skala ulang bila terlalu besar agar cepat dan hemat memori
-            int maxDim = 900;
+            int maxDim = 600;
             if (bitmap.getWidth() > maxDim || bitmap.getHeight() > maxDim) {
                 float scale = Math.min((float) maxDim / bitmap.getWidth(), (float) maxDim / bitmap.getHeight());
                 bitmap = Bitmap.createScaledBitmap(bitmap,
