@@ -11,15 +11,17 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.journeyapps.barcodescanner.ScanContract;
+import com.journeyapps.barcodescanner.ScanOptions;
 
 import java.util.Locale;
-import java.util.Random;
 
 public class VisitorCheckInActivity extends AppCompatActivity {
 
@@ -34,6 +36,25 @@ public class VisitorCheckInActivity extends AppCompatActivity {
 
     private String selectedTable = "Meja 04";
     private boolean isUpdatingFromChip = false;
+
+    private final ActivityResultLauncher<ScanOptions> qrLauncher = registerForActivityResult(
+            new ScanContract(),
+            result -> {
+                if (result.getContents() != null) {
+                    String qrCodeResult = normalizeTableInput(result.getContents());
+                    isUpdatingFromChip = true;
+                    selectedTable = qrCodeResult;
+                    etTableCode.setText(qrCodeResult);
+                    etTableCode.setSelection(qrCodeResult.length());
+                    highlightMatchingChip(qrCodeResult);
+                    updatePreview(qrCodeResult);
+                    isUpdatingFromChip = false;
+                    Toast.makeText(this, "QR Meja terbaca: " + qrCodeResult, Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "Scan QR dibatalkan", Toast.LENGTH_SHORT).show();
+                }
+            }
+    );
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -132,15 +153,13 @@ public class VisitorCheckInActivity extends AppCompatActivity {
         });
 
         btnSimScanQr.setOnClickListener(v -> {
-            int randomTable = 1 + new Random().nextInt(12);
-            String qrCodeResult = String.format(Locale.getDefault(), "Meja %02d", randomTable);
-            isUpdatingFromChip = true;
-            selectedTable = qrCodeResult;
-            etTableCode.setText(qrCodeResult);
-            highlightMatchingChip(qrCodeResult);
-            updatePreview(qrCodeResult);
-            isUpdatingFromChip = false;
-            Toast.makeText(this, "Simulasi QR Meja terbaca: " + qrCodeResult, Toast.LENGTH_SHORT).show();
+            ScanOptions options = new ScanOptions();
+            options.setDesiredBarcodeFormats(ScanOptions.QR_CODE);
+            options.setPrompt("Arahkan kamera ke QR Code Meja Kafe");
+            options.setCameraId(0);
+            options.setBeepEnabled(true);
+            options.setOrientationLocked(true);
+            qrLauncher.launch(options);
         });
 
         btnCheckinSubmit.setOnClickListener(v -> {
