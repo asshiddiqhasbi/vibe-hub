@@ -5,7 +5,7 @@
 - **Mata Kuliah:** Pemrograman Mobile
 - **Dosen Pengampu:** Muhammad Prakarsa A.S., M.Kom.
 - **Institusi:** Universitas Ma'soem, Fakultas Komputer, Program Studi Teknik Informatika
-- **Presenter:** Hasbi As Shiddiq & Partner
+- **Presenter:** Hasbi As Shiddiq & Cecep Ridky Mulyana
 - **Durasi Presentasi:** 10 sampai 15 Menit
 
 ---
@@ -14,7 +14,7 @@
 - **Judul:** VibeHub: Rancang Bangun Ekosistem Audio dan Jukebox Digital Kafe Berbasis Android
 - **Anggota Tim:**
   - Hasbi As Shiddiq (NIM: ....................) - Client Lead & Jukebox Interface
-  - Rekan Mahasiswa (NIM: ....................) - Host Lead & Audio Engine
+  - Cecep Ridky Mulyana (NIM: ....................) - Host Lead & Audio Engine
 - **Dosen Pengampu:** Muhammad Prakarsa A.S., M.Kom.
 - **Program Studi:** Teknik Informatika, Universitas Ma'soem
 
@@ -73,7 +73,7 @@
   - Perancangan UI/UX Client (Plus Jakarta Sans).
   - Modul pemilihan meja, penjelajahan katalog, form request, dan upvote.
   - Integrasi SQLite lokal dan tiket digital WhatsApp.
-- **Rekan Mahasiswa:**
+- **Cecep Ridky Mulyana:**
   - Modul Foreground Audio Service dan Media Player.
   - Pengelolaan katalog audio dan aset cover di Cloudinary CDN.
   - Modul sinkronisasi antrean masuk dan auto-play.

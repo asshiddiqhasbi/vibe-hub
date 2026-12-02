@@ -55,7 +55,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private boolean isBound = false;
 
     private ImageButton btnBaristaBack, btnHostShuffle, btnHostRestart, btnHostPlayPause, btnHostNext, btnHostRepeat;
-    private TextView btnBaristaLogout;
+    private TextView btnBaristaLogout, btnBaristaAddSong;
     private MaterialCardView cardBaristaVinyl;
     private LinearLayout layoutHostPlayerBg;
     private ImageView ivVinylCover;
@@ -176,6 +176,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private void initViews() {
         btnBaristaBack = findViewById(R.id.btnBaristaBack);
         btnBaristaLogout = findViewById(R.id.btnBaristaLogout);
+        btnBaristaAddSong = findViewById(R.id.btnBaristaAddSong);
         layoutHostPlayerBg = findViewById(R.id.layoutHostPlayerBg);
         cardBaristaVinyl = findViewById(R.id.cardBaristaVinyl);
         ivVinylCover = findViewById(R.id.ivVinylCover);
@@ -234,6 +235,9 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             Toast.makeText(this, "Logout Barista berhasil", Toast.LENGTH_SHORT).show();
             finish();
         });
+
+        btnBaristaAddSong.setOnClickListener(v ->
+                startActivity(new Intent(BaristaActivity.this, AddSongActivity.class)));
 
         btnHostPlayPause.setOnClickListener(v -> {
             if (currentPlaying == null) {

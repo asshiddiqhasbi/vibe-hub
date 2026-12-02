@@ -18,6 +18,13 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.VibeHub">
         <activity
+            android:name=".AboutActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AddSongActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".BaristaLoginActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

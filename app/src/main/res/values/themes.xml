@@ -21,4 +21,8 @@
     </style>
 
     <style name="Theme.VibeHub" parent="Base.Theme.VibeHub" />
+
+    <style name="VibeHub.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/vh_accent_green_soft</item>
+    </style>
 </resources>

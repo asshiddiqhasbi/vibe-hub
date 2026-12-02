@@ -12,4 +12,8 @@
         <item name="colorSurface">@color/vh_surface</item>
         <item name="colorOnSurface">@color/vh_text_primary</item>
     </style>
+
+    <style name="VibeHub.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/vh_accent_green_soft</item>
+    </style>
 </resources>

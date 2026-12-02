@@ -10,7 +10,7 @@
 | No | Nama Mahasiswa | NIM | Peran dalam Tim |
 |:---:|:---|:---:|:---|
 | 1 | Hasbi As Shiddiq | *(Isi NIM)* | Client Jukebox Lead |
-| 2 | Rekan Mahasiswa | *(Isi NIM)* | Host Audio Streaming Lead |
+| 2 | Cecep Ridky Mulyana | *(Isi NIM)* | Host Audio Streaming Lead |
 
 ---
 
@@ -87,7 +87,7 @@ Proyek ini dikerjakan menggunakan pendekatan Iterative Prototyping yang dibagi m
 | Anggota Tim | Tanggung Jawab Utama |
 |:---|:---|
 | Hasbi As Shiddiq | Menyusun dokumen perencanaan MPTI, merancang antarmuka OLED Dark Mode, mengembangkan Mode Pengunjung (katalog, form request, upvote, tiket WhatsApp), dan SQLite lokal. |
-| Rekan Mahasiswa | Mengembangkan Mode Barista, mengonfigurasi Foreground Audio Service, mengelola katalog audio Cloudinary, dan menangani listener antrean Firebase pada sisi Host. |
+| Cecep Ridky Mulyana | Mengembangkan Mode Barista, mengonfigurasi Foreground Audio Service, mengelola katalog audio Cloudinary, dan menangani listener antrean Firebase pada sisi Host. |
 
 ### 4.3 Jadwal Pelaksanaan Proyek
 | Waktu | Kegiatan Utama | Target Luaran |
@@ -109,5 +109,5 @@ Proposal ini disusun sebagai acuan resmi pengembangan proyek kolaborasi aplikasi
 
 ## LEMBAR PENGESAHAN PROPOSAL PROYEK
 - **Ketua Tim (Client Lead):** Hasbi As Shiddiq
-- **Anggota Tim (Host Lead):** Rekan Mahasiswa
+- **Anggota Tim (Host Lead):** Cecep Ridky Mulyana
 - **Menyetujui, Dosen Pengampu:** Muhammad Prakarsa A.S., M.Kom.

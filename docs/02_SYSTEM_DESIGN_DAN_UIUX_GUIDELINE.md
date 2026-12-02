@@ -5,7 +5,7 @@
 - **Mata Kuliah:** Pemrograman Mobile
 - **Dosen Pengampu:** Muhammad Prakarsa A.S., M.Kom.
 - **Institusi:** Universitas Ma'soem, Fakultas Komputer, Program Studi Teknik Informatika
-- **Pengembang:** Hasbi As Shiddiq & Partner
+- **Pengembang:** Hasbi As Shiddiq & Cecep Ridky Mulyana
 - **Versi Dokumen:** 2.0
 - **Tanggal:** 30 November 2026
 
@@ -117,5 +117,5 @@ Aplikasi menggunakan rumpun huruf Plus Jakarta Sans untuk memberikan keterbacaan
 Dokumen ini disusun sebagai acuan teknis perancangan antarmuka dan sistem basis data aplikasi VibeHub.
 
 - **Pengembang 1 (Client Lead):** Hasbi As Shiddiq
-- **Pengembang 2 (Host Lead):** Rekan Mahasiswa
+- **Pengembang 2 (Host Lead):** Cecep Ridky Mulyana
 - **Menyetujui, Dosen Pengampu:** Muhammad Prakarsa A.S., M.Kom.

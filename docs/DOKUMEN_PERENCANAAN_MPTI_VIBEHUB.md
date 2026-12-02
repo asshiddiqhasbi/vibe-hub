@@ -320,7 +320,7 @@ Node ini digunakan bersama: VibeQueue melakukan *write* permohonan & upvote, Mus
 - **C (Consulted):** Pihak yang diajak berdiskusi/sinkronisasi teknis.
 - **I (Informed):** Pihak yang menerima laporan perkembangan.
 
-| Kode WBS | Aktivitas Pekerjaan | Hasbi As Shiddiq | Partner (MusicHub) | Dosen Pengampu |
+| Kode WBS | Aktivitas Pekerjaan | Hasbi As Shiddiq | Cecep Ridky Mulyana (MusicHub) | Dosen Pengampu |
 |:---|:---|:---:|:---:|:---:|
 | **1.1** | Inisiasi & Analisis Dokumen MPTI | **A / R** | **C / R** | **I** |
 | **1.2** | Perancangan UI/UX & Mockup Figma | **A / R** | **C** | **I** |
@@ -387,5 +387,5 @@ Dokumen MPTI ini menetapkan fondasi terstruktur untuk pengembangan ekosistem **V
 ---
 *Disahkan untuk baseline pengembangan proyek:*
 - **Project Lead (VibeQueue):** Hasbi As Shiddiq
-- **Host Audio Engineer (MusicHub):** *(Nama Partner)*
+- **Host Audio Engineer (MusicHub):** Cecep Ridky Mulyana
 - **Mengetahui, Dosen Pengampu:** Muhammad Prakarsa A.S., M.Kom.

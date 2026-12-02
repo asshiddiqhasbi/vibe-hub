@@ -5,7 +5,7 @@
 - **Mata Kuliah:** Pemrograman Mobile
 - **Dosen Pengampu:** Muhammad Prakarsa A.S., M.Kom.
 - **Institusi:** Universitas Ma'soem, Fakultas Komputer, Program Studi Teknik Informatika
-- **Penguji / Pengembang:** Hasbi As Shiddiq & Partner
+- **Penguji / Pengembang:** Hasbi As Shiddiq & Cecep Ridky Mulyana
 - **Versi Dokumen:** 2.0
 - **Tanggal:** 30 November 2026
 
@@ -80,5 +80,5 @@ Lembar ini digunakan oleh dosen pengampu untuk memverifikasi demonstrasi langsun
 Dokumen ini disusun sebagai panduan pengujian resmi untuk demonstrasi proyek kolaborasi mata kuliah Pemrograman Mobile.
 
 - **Pengembang 1 (Client Lead):** Hasbi As Shiddiq
-- **Pengembang 2 (Host Lead):** Rekan Mahasiswa
+- **Pengembang 2 (Host Lead):** Cecep Ridky Mulyana
 - **Menyetujui, Dosen Pengampu:** Muhammad Prakarsa A.S., M.Kom.

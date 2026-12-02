@@ -93,6 +93,17 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnAboutApp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill_dark"
+                android:contentDescription="Tentang Aplikasi"
+                android:padding="9dp"
+                android:src="@drawable/ic_info"
+                app:tint="@color/vh_text_secondary" />
         </LinearLayout>
 
         <!-- Greeting & Subtitle Banner -->
@@ -425,7 +436,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Kolaborasi: Hasbi As Shiddiq &amp; Partner"
+                android:text="Kolaborasi: Hasbi As Shiddiq &amp; Cecep Ridky Mulyana"
                 android:textColor="@color/vh_accent_green"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />

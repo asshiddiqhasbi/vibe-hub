@@ -10,6 +10,7 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -19,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.vibehub.adapter.HistoryAdapter;
 import com.example.vibehub.adapter.QueueAdapter;
 import com.example.vibehub.adapter.SongCatalogAdapter;
@@ -48,6 +50,7 @@ public class PengunjungActivity extends AppCompatActivity {
     private DatabaseHelper db;
     private FirebaseRepository firebaseRepo;
     private ValueEventListener queueListener;
+    private ValueEventListener catalogListener;
     private SharedPreferences prefs;
 
     // Header
@@ -60,6 +63,7 @@ public class PengunjungActivity extends AppCompatActivity {
     private FloatingActionButton fabRequest;
 
     // Tab 1: Queue + Now Playing
+    private ImageView ivNpCover, ivNpPlaceholder;
     private TextView tvNpTitle, tvNpArtist, tvNpElapsed, tvNpDuration, btnSimNext, tvQueueCount, tvEmptyQueue;
     private ProgressBar progressNowPlaying;
     private EditText etSearchQueue;
@@ -137,6 +141,10 @@ public class PengunjungActivity extends AppCompatActivity {
             firebaseRepo.removeListener(queueListener);
             queueListener = null;
         }
+        if (catalogListener != null) {
+            firebaseRepo.removeCatalogListener(catalogListener);
+            catalogListener = null;
+        }
     }
 
     @Override
@@ -146,6 +154,19 @@ public class PengunjungActivity extends AppCompatActivity {
     }
 
     private void attachFirebaseListener() {
+        if (catalogListener == null) {
+            catalogListener = firebaseRepo.listenToCatalog(new FirebaseRepository.CatalogListener() {
+                @Override
+                public void onCatalogUpdated(List<SongModel> songs) {
+                    allSongsList.clear();
+                    allSongsList.addAll(songs);
+                    runOnUiThread(() -> filterCatalog());
+                }
+
+                @Override
+                public void onError(String message) {}
+            });
+        }
         if (queueListener != null) return;
         queueListener = firebaseRepo.listenToQueue(new FirebaseRepository.QueueListener() {
             @Override
@@ -212,6 +233,8 @@ public class PengunjungActivity extends AppCompatActivity {
         bottomNavPengunjung = findViewById(R.id.bottomNavPengunjung);
         fabRequest = findViewById(R.id.fabRequest);
 
+        ivNpCover = findViewById(R.id.ivNpCover);
+        ivNpPlaceholder = findViewById(R.id.ivNpPlaceholder);
         tvNpTitle = findViewById(R.id.tvNpTitle);
         tvNpArtist = findViewById(R.id.tvNpArtist);
         tvNpElapsed = findViewById(R.id.tvNpElapsed);
@@ -380,12 +403,22 @@ public class PengunjungActivity extends AppCompatActivity {
             tvNpTitle.setText(currentPlaying.getSongTitle());
             tvNpArtist.setText(currentPlaying.getArtist() + " • " + currentPlaying.getTableNumber() + " (" + currentPlaying.getRequesterName() + ")");
             tvNpDuration.setText(currentPlaying.getFormattedDuration());
+            if (currentPlaying.getCoverUrl() != null && !currentPlaying.getCoverUrl().trim().isEmpty()) {
+                ivNpCover.setVisibility(View.VISIBLE);
+                ivNpPlaceholder.setVisibility(View.GONE);
+                Glide.with(this).load(currentPlaying.getCoverUrl()).centerCrop().into(ivNpCover);
+            } else {
+                ivNpCover.setVisibility(View.GONE);
+                ivNpPlaceholder.setVisibility(View.VISIBLE);
+            }
             updateNowPlayingProgressUI();
         } else {
             tvNpTitle.setText("Belum Ada Lagu Diputar");
             tvNpArtist.setText("Menunggu Barista memutar lagu...");
             tvNpElapsed.setText("00:00");
             tvNpDuration.setText("00:00");
+            ivNpCover.setVisibility(View.GONE);
+            ivNpPlaceholder.setVisibility(View.VISIBLE);
             progressNowPlaying.setProgress(0);
         }
     }

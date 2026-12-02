@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.example.vibehub.model.QueueRequestModel;
+import com.example.vibehub.model.SongModel;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -30,6 +31,7 @@ public class FirebaseRepository {
     public static final String DB_URL =
             "https://vibehub-cafe-default-rtdb.asia-southeast1.firebasedatabase.app";
     private static final String NODE_QUEUE = "antrean_kafe";
+    private static final String NODE_SONGS = "lagu";
 
     public interface QueueListener {
         void onQueueUpdated(@Nullable QueueRequestModel nowPlaying,
@@ -39,10 +41,18 @@ public class FirebaseRepository {
         void onError(String message);
     }
 
+    public interface CatalogListener {
+        void onCatalogUpdated(List<SongModel> songs);
+        void onError(String message);
+    }
+
     private final DatabaseReference queueRef;
+    private final DatabaseReference songsRef;
 
     public FirebaseRepository() {
-        this.queueRef = FirebaseDatabase.getInstance(DB_URL).getReference(NODE_QUEUE);
+        FirebaseDatabase instance = FirebaseDatabase.getInstance(DB_URL);
+        this.queueRef = instance.getReference(NODE_QUEUE);
+        this.songsRef = instance.getReference(NODE_SONGS);
     }
 
     public ValueEventListener listenToQueue(QueueListener listener) {
@@ -211,5 +221,77 @@ public class FirebaseRepository {
         submitRequest(q3);
         submitRequest(q4);
         submitRequest(q5);
+    }
+
+    public ValueEventListener listenToCatalog(CatalogListener listener) {
+        ValueEventListener catalogListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
+                    seedDefaultCatalog();
+                    return;
+                }
+                List<SongModel> songs = new ArrayList<>();
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    SongModel s = child.getValue(SongModel.class);
+                    if (s != null) {
+                        songs.add(s);
+                    }
+                }
+                listener.onCatalogUpdated(songs);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                listener.onError(error.getMessage());
+            }
+        };
+        songsRef.addValueEventListener(catalogListener);
+        return catalogListener;
+    }
+
+    public void removeCatalogListener(ValueEventListener listener) {
+        if (listener != null) {
+            songsRef.removeEventListener(listener);
+        }
+    }
+
+    public void addSongToCatalog(SongModel song) {
+        songsRef.push().setValue(song);
+    }
+
+    private void seedDefaultCatalog() {
+        Object[][] defaults = new Object[][]{
+                {1, "Nina", ". Feast", "Indie", 252, "#06B6D4",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794279324/yemg9b4fzjvc4jcduozy.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794279332/alhlkywvjbr05i8yhlsu.mp3"},
+                {2, "Bersenja Gurau", "Raim Laode", "Indo Pop", 225, "#1DB954",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794279600/lse6utbqhhrkabmm31q0.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794279613/qqsdcuas8nr9raqao1so.mp3"},
+                {3, "ANTIFRAGILE", "LE SSERAFIM", "Indo Pop", 184, "#8B5CF6",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794202940/wewpf6hyogukszzlzous.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1793936022/keshfbw32fgdbarwhznk.mp3"},
+                {4, "MMG (My Mine Gue)", "Naykilla", "Indie", 195, "#EC4899",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794360278/oo4es3ljxtc8rucf9bhf.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794360285/tz0w5bylc1qufvbttp6w.mp3"},
+                {5, "Best Part (Feat. H.E.R.)", "Daniel Caesar, H.E.R", "Chill / R&B", 209, "#F59E0B",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794361367/obaxchkyprwwydz0b6ko.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794361371/zdkbzdmcffkyqdxmcfxs.mp4"},
+                {6, "Confidence", "Justin Bieber, Chance The Rapper", "Chill / R&B", 248, "#2563EB",
+                        "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794361992/uhjyn4ehpbqnwelbkjab.jpg",
+                        "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794361981/d3dtbcuyzvidcdzysrlv.mp4"},
+                {7, "Hati-Hati di Jalan", "Tulus", "Indo Pop", 242, "#1DB954", "", ""},
+                {8, "Evaluasi", "Hindia", "Indie", 191, "#06B6D4", "", ""},
+                {9, "Satu Bulan", "Bernadya", "Indo Pop", 200, "#8B5CF6", "", ""},
+                {10, "Dan...", "Sheila On 7", "Akustik", 286, "#F59E0B", "", ""},
+                {11, "Zona Nyaman", "Fourtwnty", "Akustik", 254, "#22C55E", "", ""},
+                {12, "Yellow", "Coldplay", "Akustik", 267, "#EAB308", "", ""}
+        };
+        for (Object[] d : defaults) {
+            SongModel s = new SongModel((int) d[0], (String) d[1], (String) d[2], (String) d[3], (int) d[4], (String) d[5]);
+            s.setCoverUrl((String) d[6]);
+            s.setAudioUrl((String) d[7]);
+            addSongToCatalog(s);
+        }
     }
 }

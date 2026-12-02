@@ -7,7 +7,7 @@
 - **Institusi:** Universitas Ma'soem, Fakultas Komputer, Program Studi Teknik Informatika
 - **Tim Pengembang:**
   1. Hasbi As Shiddiq (Client Jukebox Lead)
-  2. Rekan Mahasiswa (Host Streaming Lead)
+  2. Cecep Ridky Mulyana (Host Streaming Lead)
 - **Versi Dokumen:** 2.0
 - **Tanggal:** 30 November 2026
 
@@ -82,7 +82,7 @@ Batasan pekerjaan proyek ditetapkan sebagai berikut:
 | 6.0 | Finalisasi & Presentasi | Build APK Final, Berita Acara Uji, dan Laporan Akhir. |
 
 ### 3.2 Matriks Pembagian Peran (RACI Matrix)
-| WBS | Uraian Pekerjaan | Hasbi (Client) | Partner (Host) |
+| WBS | Uraian Pekerjaan | Hasbi (Client) | Cecep Ridky Mulyana (Host) |
 |:---:|:---|:---:|:---:|
 | 1.0 | Perencanaan dan Dokumen MPTI | Penanggung Jawab (A/R) | Pendukung (C/R) |
 | 2.0 | Desain Antarmuka dan Styleguide | Penanggung Jawab (A/R) | Konsultasi (C) |
@@ -115,5 +115,5 @@ Pengembangan proyek ini memanfaatkan infrastruktur tanpa biaya langganan berbaya
 Dokumen ini disusun sebagai acuan kerja resmi dalam perancangan dan implementasi proyek kolaborasi mata kuliah Pemrograman Mobile.
 
 - **Pengembang 1 (Client Lead):** Hasbi As Shiddiq
-- **Pengembang 2 (Host Lead):** Rekan Mahasiswa
+- **Pengembang 2 (Host Lead):** Cecep Ridky Mulyana
 - **Menyetujui, Dosen Pengampu:** Muhammad Prakarsa A.S., M.Kom.

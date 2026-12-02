@@ -70,6 +70,46 @@ public class FormRequestActivity extends AppCompatActivity {
                 songsList
         );
         spinnerSongs.setAdapter(adapter);
+
+        firebaseRepo.listenToCatalog(new FirebaseRepository.CatalogListener() {
+            @Override
+            public void onCatalogUpdated(java.util.List<SongModel> songs) {
+                if (songs != null && !songs.isEmpty()) {
+                    songsList.clear();
+                    songsList.addAll(songs);
+                    runOnUiThread(() -> {
+                        adapter.notifyDataSetChanged();
+                        selectPreselectedSongIfAny();
+                    });
+                }
+            }
+
+            @Override
+            public void onError(String message) {}
+        });
+    }
+
+    private void selectPreselectedSongIfAny() {
+        if (editRequestItem != null) {
+            for (int i = 0; i < songsList.size(); i++) {
+                if (songsList.get(i).getId() == editRequestItem.getSongId()
+                        || songsList.get(i).getTitle().equalsIgnoreCase(editRequestItem.getSongTitle())) {
+                    spinnerSongs.setSelection(i);
+                    break;
+                }
+            }
+        } else if (getIntent().hasExtra("selected_song")) {
+            SongModel preselected = (SongModel) getIntent().getSerializableExtra("selected_song");
+            if (preselected != null) {
+                for (int i = 0; i < songsList.size(); i++) {
+                    if (songsList.get(i).getId() == preselected.getId()
+                            || songsList.get(i).getTitle().equalsIgnoreCase(preselected.getTitle())) {
+                        spinnerSongs.setSelection(i);
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     private void handleIntentExtras() {
