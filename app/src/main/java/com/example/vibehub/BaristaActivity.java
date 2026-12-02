@@ -36,12 +36,15 @@ import com.example.vibehub.adapter.BaristaQueueAdapter;
 import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.model.QueueRequestModel;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.Set;
 
 public class BaristaActivity extends AppCompatActivity implements BaristaAudioService.ServiceListener {
 
@@ -51,11 +54,13 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
     private FirebaseRepository firebaseRepo;
     private ValueEventListener queueListener;
+    private ValueEventListener requestStatusListener;
     private BaristaAudioService audioService;
     private boolean isBound = false;
 
     private ImageButton btnBaristaBack, btnHostShuffle, btnHostRestart, btnHostPlayPause, btnHostNext, btnHostRepeat;
-    private TextView btnBaristaLogout, btnBaristaAddSong;
+    private TextView btnBaristaLogout, btnBaristaAddSong, tvRequestStatusDesc;
+    private MaterialSwitch switchAcceptRequests;
     private MaterialCardView cardBaristaVinyl;
     private LinearLayout layoutHostPlayerBg;
     private ImageView ivVinylCover;
@@ -67,6 +72,9 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
     private BaristaQueueAdapter adapter;
     private final ArrayList<QueueRequestModel> queueList = new ArrayList<>();
+    private final Set<String> knownQueueKeys = new HashSet<>();
+    private boolean isInitialQueueLoad = true;
+    private boolean isUpdatingSwitchFromCloud = false;
     private QueueRequestModel currentPlaying;
     private String lastStartedKey = "";
     private String lastCoverLoaded = "";
@@ -129,6 +137,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             firebaseRepo.removeListener(queueListener);
             queueListener = null;
         }
+        if (requestStatusListener != null) {
+            firebaseRepo.removeRequestStatusListener(requestStatusListener);
+            requestStatusListener = null;
+        }
     }
 
     @Override
@@ -143,6 +155,19 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     }
 
     private void attachFirebaseListener() {
+        if (requestStatusListener == null) {
+            requestStatusListener = firebaseRepo.listenToRequestStatus(isOpen -> runOnUiThread(() -> {
+                isUpdatingSwitchFromCloud = true;
+                switchAcceptRequests.setChecked(isOpen);
+                tvRequestStatusDesc.setText(isOpen
+                        ? "Kafe sedang membuka antrean lagu"
+                        : "Antrean lagu ditutup sementara oleh Barista");
+                tvRequestStatusDesc.setTextColor(ContextCompat.getColor(
+                        BaristaActivity.this,
+                        isOpen ? R.color.vh_accent_green : R.color.vh_accent_amber));
+                isUpdatingSwitchFromCloud = false;
+            }));
+        }
         if (queueListener != null) return;
         queueListener = firebaseRepo.listenToQueue(new FirebaseRepository.QueueListener() {
             @Override
@@ -151,11 +176,31 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                                        List<QueueRequestModel> allItems) {
                 currentPlaying = nowPlaying;
 
+                // Deteksi request baru masuk untuk notifikasi Barista
+                QueueRequestModel newlyArrived = null;
+                for (QueueRequestModel item : queuedList) {
+                    String key = item.getFirebaseKey();
+                    if (key != null && !knownQueueKeys.contains(key)) {
+                        knownQueueKeys.add(key);
+                        if (!isInitialQueueLoad) {
+                            newlyArrived = item;
+                        }
+                    }
+                }
+                isInitialQueueLoad = false;
+
                 queueList.clear();
                 queueList.addAll(queuedList);
 
+                final QueueRequestModel notifyItem = newlyArrived;
                 runOnUiThread(() -> {
                     updateHostUI();
+                    if (notifyItem != null) {
+                        Toast.makeText(BaristaActivity.this,
+                                "Request baru masuk: " + notifyItem.getSongTitle()
+                                        + " (" + notifyItem.getTableNumber() + ")",
+                                Toast.LENGTH_LONG).show();
+                    }
                     if (currentPlaying != null && currentPlaying.getFirebaseKey() != null
                             && !currentPlaying.getFirebaseKey().equals(lastStartedKey)
                             && isBound) {
@@ -177,6 +222,8 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         btnBaristaBack = findViewById(R.id.btnBaristaBack);
         btnBaristaLogout = findViewById(R.id.btnBaristaLogout);
         btnBaristaAddSong = findViewById(R.id.btnBaristaAddSong);
+        switchAcceptRequests = findViewById(R.id.switchAcceptRequests);
+        tvRequestStatusDesc = findViewById(R.id.tvRequestStatusDesc);
         layoutHostPlayerBg = findViewById(R.id.layoutHostPlayerBg);
         cardBaristaVinyl = findViewById(R.id.cardBaristaVinyl);
         ivVinylCover = findViewById(R.id.ivVinylCover);
@@ -238,6 +285,14 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
         btnBaristaAddSong.setOnClickListener(v ->
                 startActivity(new Intent(BaristaActivity.this, AddSongActivity.class)));
+
+        switchAcceptRequests.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isUpdatingSwitchFromCloud) return;
+            firebaseRepo.setAcceptingRequests(isChecked);
+            Toast.makeText(this,
+                    isChecked ? "Antrean request kafe dibuka" : "Antrean request kafe ditutup sementara",
+                    Toast.LENGTH_SHORT).show();
+        });
 
         btnHostPlayPause.setOnClickListener(v -> {
             if (currentPlaying == null) {

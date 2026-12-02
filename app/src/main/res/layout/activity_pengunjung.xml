@@ -93,13 +93,31 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- Banner Status Request Ditutup oleh Barista -->
+    <TextView
+        android:id="@+id/bannerRequestClosed"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="18dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_pill_amber"
+        android:gravity="center"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:text="Request lagu sedang ditutup sementara oleh Barista"
+        android:textColor="@color/vh_accent_amber"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/headerPengunjung" />
+
     <!-- Content Container for 3 Tabs -->
     <FrameLayout
         android:id="@+id/contentContainer"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         app:layout_constraintBottom_toTopOf="@id/bottomNavPengunjung"
-        app:layout_constraintTop_toBottomOf="@id/headerPengunjung">
+        app:layout_constraintTop_toBottomOf="@id/bannerRequestClosed">
 
         <!-- ==================== TAB 1: ANTREAN LIVE ==================== -->
         <LinearLayout

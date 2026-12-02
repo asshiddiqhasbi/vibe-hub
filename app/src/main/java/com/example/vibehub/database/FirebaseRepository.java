@@ -32,6 +32,7 @@ public class FirebaseRepository {
             "https://vibehub-cafe-default-rtdb.asia-southeast1.firebasedatabase.app";
     private static final String NODE_QUEUE = "antrean_kafe";
     private static final String NODE_SONGS = "lagu";
+    private static final String NODE_CONFIG = "config_kafe";
 
     public interface QueueListener {
         void onQueueUpdated(@Nullable QueueRequestModel nowPlaying,
@@ -46,13 +47,19 @@ public class FirebaseRepository {
         void onError(String message);
     }
 
+    public interface RequestStatusListener {
+        void onStatusChanged(boolean isAcceptingRequests);
+    }
+
     private final DatabaseReference queueRef;
     private final DatabaseReference songsRef;
+    private final DatabaseReference acceptRequestsRef;
 
     public FirebaseRepository() {
         FirebaseDatabase instance = FirebaseDatabase.getInstance(DB_URL);
         this.queueRef = instance.getReference(NODE_QUEUE);
         this.songsRef = instance.getReference(NODE_SONGS);
+        this.acceptRequestsRef = instance.getReference(NODE_CONFIG).child("is_accepting_requests");
     }
 
     public ValueEventListener listenToQueue(QueueListener listener) {
@@ -258,6 +265,38 @@ public class FirebaseRepository {
 
     public void addSongToCatalog(SongModel song) {
         songsRef.push().setValue(song);
+    }
+
+    public ValueEventListener listenToRequestStatus(RequestStatusListener listener) {
+        ValueEventListener statusListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!snapshot.exists()) {
+                    acceptRequestsRef.setValue(true);
+                    listener.onStatusChanged(true);
+                    return;
+                }
+                Boolean val = snapshot.getValue(Boolean.class);
+                listener.onStatusChanged(val == null || val);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                listener.onStatusChanged(true);
+            }
+        };
+        acceptRequestsRef.addValueEventListener(statusListener);
+        return statusListener;
+    }
+
+    public void removeRequestStatusListener(ValueEventListener listener) {
+        if (listener != null) {
+            acceptRequestsRef.removeEventListener(listener);
+        }
+    }
+
+    public void setAcceptingRequests(boolean isOpen) {
+        acceptRequestsRef.setValue(isOpen);
     }
 
     private void seedDefaultCatalog() {

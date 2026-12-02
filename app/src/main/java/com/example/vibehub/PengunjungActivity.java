@@ -51,11 +51,13 @@ public class PengunjungActivity extends AppCompatActivity {
     private FirebaseRepository firebaseRepo;
     private ValueEventListener queueListener;
     private ValueEventListener catalogListener;
+    private ValueEventListener requestStatusListener;
     private SharedPreferences prefs;
 
     // Header
     private ImageButton btnBackRole;
-    private TextView tvHeaderTableInfo, btnVisitorLogout;
+    private TextView tvHeaderTableInfo, btnVisitorLogout, bannerRequestClosed;
+    private boolean isAcceptingRequests = true;
 
     // Tabs
     private LinearLayout tabQueue, tabCatalog, tabHistory;
@@ -145,6 +147,10 @@ public class PengunjungActivity extends AppCompatActivity {
             firebaseRepo.removeCatalogListener(catalogListener);
             catalogListener = null;
         }
+        if (requestStatusListener != null) {
+            firebaseRepo.removeRequestStatusListener(requestStatusListener);
+            requestStatusListener = null;
+        }
     }
 
     @Override
@@ -154,6 +160,14 @@ public class PengunjungActivity extends AppCompatActivity {
     }
 
     private void attachFirebaseListener() {
+        if (requestStatusListener == null) {
+            requestStatusListener = firebaseRepo.listenToRequestStatus(isOpen -> runOnUiThread(() -> {
+                isAcceptingRequests = isOpen;
+                bannerRequestClosed.setVisibility(isOpen ? View.GONE : View.VISIBLE);
+                int selectedNav = bottomNavPengunjung.getSelectedItemId();
+                fabRequest.setVisibility((isOpen && selectedNav != R.id.nav_history) ? View.VISIBLE : View.GONE);
+            }));
+        }
         if (catalogListener == null) {
             catalogListener = firebaseRepo.listenToCatalog(new FirebaseRepository.CatalogListener() {
                 @Override
@@ -227,6 +241,7 @@ public class PengunjungActivity extends AppCompatActivity {
         btnBackRole = findViewById(R.id.btnBackRole);
         tvHeaderTableInfo = findViewById(R.id.tvHeaderTableInfo);
         btnVisitorLogout = findViewById(R.id.btnVisitorLogout);
+        bannerRequestClosed = findViewById(R.id.bannerRequestClosed);
 
         tabQueue = findViewById(R.id.tabQueue);
         tabCatalog = findViewById(R.id.tabCatalog);
@@ -281,6 +296,10 @@ public class PengunjungActivity extends AppCompatActivity {
 
         rvCatalog.setLayoutManager(new LinearLayoutManager(this));
         catalogAdapter = new SongCatalogAdapter(this, displayedSongsList, song -> {
+            if (!isAcceptingRequests) {
+                Toast.makeText(this, "Request lagu sedang ditutup sementara oleh Barista", Toast.LENGTH_SHORT).show();
+                return;
+            }
             Intent intent = new Intent(PengunjungActivity.this, FormRequestActivity.class);
             intent.putExtra("selected_song", song);
             startActivity(intent);
@@ -330,7 +349,7 @@ public class PengunjungActivity extends AppCompatActivity {
             tabQueue.setVisibility(id == R.id.nav_queue ? View.VISIBLE : View.GONE);
             tabCatalog.setVisibility(id == R.id.nav_catalog ? View.VISIBLE : View.GONE);
             tabHistory.setVisibility(id == R.id.nav_history ? View.VISIBLE : View.GONE);
-            fabRequest.setVisibility(id == R.id.nav_history ? View.GONE : View.VISIBLE);
+            fabRequest.setVisibility((isAcceptingRequests && id != R.id.nav_history) ? View.VISIBLE : View.GONE);
             return true;
         });
 
