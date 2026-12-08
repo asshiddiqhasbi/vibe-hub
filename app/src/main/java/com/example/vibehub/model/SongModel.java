@@ -8,6 +8,7 @@ import java.util.Locale;
  */
 public class SongModel implements Serializable {
     private int id;
+    private String firebaseKey;
     private String title;
     private String artist;
     private String genre;
@@ -35,6 +36,14 @@ public class SongModel implements Serializable {
 
     public void setId(int id) {
         this.id = id;
+    }
+
+    public String getFirebaseKey() {
+        return firebaseKey;
+    }
+
+    public void setFirebaseKey(String firebaseKey) {
+        this.firebaseKey = firebaseKey;
     }
 
     public String getTitle() {

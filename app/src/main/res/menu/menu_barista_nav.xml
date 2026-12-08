@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_barista_player"
+        android:icon="@drawable/ic_equalizer"
+        android:title="Pemutar &amp; Antrean" />
+    <item
+        android:id="@+id/nav_barista_catalog"
+        android:icon="@drawable/ic_nav_music"
+        android:title="Kelola Katalog" />
+</menu>

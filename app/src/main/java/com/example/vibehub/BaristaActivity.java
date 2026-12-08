@@ -11,8 +11,11 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -25,6 +28,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
+import androidx.core.widget.NestedScrollView;
 import androidx.palette.graphics.Palette;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -32,10 +36,15 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
+import com.example.vibehub.adapter.BaristaCatalogAdapter;
 import com.example.vibehub.adapter.BaristaQueueAdapter;
 import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.model.QueueRequestModel;
+import com.example.vibehub.model.SongModel;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.firebase.database.ValueEventListener;
 
@@ -55,9 +64,16 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private FirebaseRepository firebaseRepo;
     private ValueEventListener queueListener;
     private ValueEventListener requestStatusListener;
+    private ValueEventListener catalogListener;
     private BaristaAudioService audioService;
     private boolean isBound = false;
 
+    // Tabs
+    private NestedScrollView tabBaristaPlayer;
+    private LinearLayout tabBaristaCatalog;
+    private BottomNavigationView bottomNavBarista;
+
+    // Tab 1: Player & Queue
     private ImageButton btnBaristaBack, btnHostShuffle, btnHostRestart, btnHostPlayPause, btnHostNext, btnHostRepeat;
     private TextView btnBaristaLogout, btnBaristaAddSong, tvRequestStatusDesc;
     private MaterialSwitch switchAcceptRequests;
@@ -78,6 +94,15 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private QueueRequestModel currentPlaying;
     private String lastStartedKey = "";
     private String lastCoverLoaded = "";
+
+    // Tab 2: Catalog Management
+    private EditText etSearchBaristaCatalog;
+    private MaterialButton btnBaristaAddSongTab;
+    private TextView tvBaristaCatalogCount;
+    private RecyclerView rvBaristaCatalog;
+    private BaristaCatalogAdapter catalogAdapter;
+    private final ArrayList<SongModel> allCatalogSongs = new ArrayList<>();
+    private final ArrayList<SongModel> displayedCatalogSongs = new ArrayList<>();
 
     private boolean isShuffle = false;
     private int repeatMode = REPEAT_OFF;
@@ -141,6 +166,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             firebaseRepo.removeRequestStatusListener(requestStatusListener);
             requestStatusListener = null;
         }
+        if (catalogListener != null) {
+            firebaseRepo.removeCatalogListener(catalogListener);
+            catalogListener = null;
+        }
     }
 
     @Override
@@ -168,6 +197,19 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 isUpdatingSwitchFromCloud = false;
             }));
         }
+        if (catalogListener == null) {
+            catalogListener = firebaseRepo.listenToCatalog(new FirebaseRepository.CatalogListener() {
+                @Override
+                public void onCatalogUpdated(List<SongModel> songs) {
+                    allCatalogSongs.clear();
+                    allCatalogSongs.addAll(songs);
+                    runOnUiThread(() -> filterBaristaCatalog());
+                }
+
+                @Override
+                public void onError(String message) {}
+            });
+        }
         if (queueListener != null) return;
         queueListener = firebaseRepo.listenToQueue(new FirebaseRepository.QueueListener() {
             @Override
@@ -176,7 +218,6 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                                        List<QueueRequestModel> allItems) {
                 currentPlaying = nowPlaying;
 
-                // Deteksi request baru masuk untuk notifikasi Barista
                 QueueRequestModel newlyArrived = null;
                 for (QueueRequestModel item : queuedList) {
                     String key = item.getFirebaseKey();
@@ -219,6 +260,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     }
 
     private void initViews() {
+        tabBaristaPlayer = findViewById(R.id.tabBaristaPlayer);
+        tabBaristaCatalog = findViewById(R.id.tabBaristaCatalog);
+        bottomNavBarista = findViewById(R.id.bottomNavBarista);
+
         btnBaristaBack = findViewById(R.id.btnBaristaBack);
         btnBaristaLogout = findViewById(R.id.btnBaristaLogout);
         btnBaristaAddSong = findViewById(R.id.btnBaristaAddSong);
@@ -243,6 +288,11 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         tvHostQueueCount = findViewById(R.id.tvHostQueueCount);
         rvBaristaQueue = findViewById(R.id.rvBaristaQueue);
         tvHostEmptyQueue = findViewById(R.id.tvHostEmptyQueue);
+
+        etSearchBaristaCatalog = findViewById(R.id.etSearchBaristaCatalog);
+        btnBaristaAddSongTab = findViewById(R.id.btnBaristaAddSongTab);
+        tvBaristaCatalogCount = findViewById(R.id.tvBaristaCatalogCount);
+        rvBaristaCatalog = findViewById(R.id.rvBaristaCatalog);
     }
 
     private void setupVinylAnimation() {
@@ -264,27 +314,73 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
             @Override
             public void onSkipClick(QueueRequestModel item) {
-                firebaseRepo.deleteRequest(item.getFirebaseKey());
-                Toast.makeText(BaristaActivity.this, "Lagu dilewati dari antrean", Toast.LENGTH_SHORT).show();
+                new MaterialAlertDialogBuilder(BaristaActivity.this)
+                        .setTitle("Lewati Antrean?")
+                        .setMessage("Hapus \"" + item.getSongTitle() + "\" (" + item.getTableNumber() + ") dari antrean?")
+                        .setPositiveButton("Lewati", (dialog, which) -> {
+                            firebaseRepo.deleteRequest(item.getFirebaseKey());
+                            Toast.makeText(BaristaActivity.this, "Lagu dilewati dari antrean", Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("Batal", null)
+                        .show();
             }
         });
         rvBaristaQueue.setAdapter(adapter);
+
+        rvBaristaCatalog.setLayoutManager(new LinearLayoutManager(this));
+        catalogAdapter = new BaristaCatalogAdapter(this, displayedCatalogSongs, song ->
+                new MaterialAlertDialogBuilder(BaristaActivity.this)
+                        .setTitle("Hapus dari Katalog?")
+                        .setMessage("Lagu \"" + song.getTitle() + "\" akan dihapus dari katalog kafe.")
+                        .setPositiveButton("Hapus", (dialog, which) -> {
+                            firebaseRepo.deleteSongFromCatalog(song.getFirebaseKey());
+                            Toast.makeText(BaristaActivity.this, "Lagu dihapus dari katalog", Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("Batal", null)
+                        .show()
+        );
+        rvBaristaCatalog.setAdapter(catalogAdapter);
     }
 
     private void setupListeners() {
         btnBaristaBack.setOnClickListener(v -> finish());
 
-        btnBaristaLogout.setOnClickListener(v -> {
-            getSharedPreferences(PengunjungActivity.PREFS_NAME, MODE_PRIVATE)
-                    .edit()
-                    .putBoolean(BaristaLoginActivity.KEY_BARISTA_LOGGED_IN, false)
-                    .apply();
-            Toast.makeText(this, "Logout Barista berhasil", Toast.LENGTH_SHORT).show();
-            finish();
+        bottomNavBarista.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            tabBaristaPlayer.setVisibility(id == R.id.nav_barista_player ? View.VISIBLE : View.GONE);
+            tabBaristaCatalog.setVisibility(id == R.id.nav_barista_catalog ? View.VISIBLE : View.GONE);
+            return true;
         });
+
+        btnBaristaLogout.setOnClickListener(v ->
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle("Keluar Mode Barista?")
+                        .setMessage("Anda perlu memasukkan PIN lagi untuk mengakses konsol host.")
+                        .setPositiveButton("Keluar", (dialog, which) -> {
+                            getSharedPreferences(PengunjungActivity.PREFS_NAME, MODE_PRIVATE)
+                                    .edit()
+                                    .putBoolean(BaristaLoginActivity.KEY_BARISTA_LOGGED_IN, false)
+                                    .apply();
+                            Toast.makeText(this, "Logout Barista berhasil", Toast.LENGTH_SHORT).show();
+                            finish();
+                        })
+                        .setNegativeButton("Batal", null)
+                        .show()
+        );
 
         btnBaristaAddSong.setOnClickListener(v ->
                 startActivity(new Intent(BaristaActivity.this, AddSongActivity.class)));
+
+        btnBaristaAddSongTab.setOnClickListener(v ->
+                startActivity(new Intent(BaristaActivity.this, AddSongActivity.class)));
+
+        etSearchBaristaCatalog.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                filterBaristaCatalog();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
 
         switchAcceptRequests.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (isUpdatingSwitchFromCloud) return;
@@ -354,6 +450,20 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 }
             }
         });
+    }
+
+    private void filterBaristaCatalog() {
+        displayedCatalogSongs.clear();
+        String q = etSearchBaristaCatalog.getText().toString().trim().toLowerCase(Locale.getDefault());
+        for (SongModel s : allCatalogSongs) {
+            if (q.isEmpty()
+                    || (s.getTitle() != null && s.getTitle().toLowerCase(Locale.getDefault()).contains(q))
+                    || (s.getArtist() != null && s.getArtist().toLowerCase(Locale.getDefault()).contains(q))) {
+                displayedCatalogSongs.add(s);
+            }
+        }
+        tvBaristaCatalogCount.setText(displayedCatalogSongs.size() + " Lagu di Katalog Kafe");
+        catalogAdapter.notifyDataSetChanged();
     }
 
     private void updateHostUI() {

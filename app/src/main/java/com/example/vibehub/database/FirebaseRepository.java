@@ -242,6 +242,7 @@ public class FirebaseRepository {
                 for (DataSnapshot child : snapshot.getChildren()) {
                     SongModel s = child.getValue(SongModel.class);
                     if (s != null) {
+                        s.setFirebaseKey(child.getKey());
                         songs.add(s);
                     }
                 }
@@ -265,6 +266,12 @@ public class FirebaseRepository {
 
     public void addSongToCatalog(SongModel song) {
         songsRef.push().setValue(song);
+    }
+
+    public void deleteSongFromCatalog(String firebaseKey) {
+        if (firebaseKey != null) {
+            songsRef.child(firebaseKey).removeValue();
+        }
     }
 
     public ValueEventListener listenToRequestStatus(RequestStatusListener listener) {
