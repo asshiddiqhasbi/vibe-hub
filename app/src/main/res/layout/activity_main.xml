@@ -126,7 +126,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Selamat Datang di Kafe ☕"
+                    android:text="Pilih Peran Perangkat"
                     android:textColor="@color/vh_text_primary"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -136,7 +136,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="3dp"
-                    android:text="Pilih mode pengoperasian untuk perangkat ini. Aplikasi ini mengintegrasikan antrean pengunjung dengan pemutar suara barista secara realtime."
+                    android:text="Hubungkan meja pengunjung dengan tata suara kafe secara langsung dan real-time."
                     android:textColor="@color/vh_text_secondary"
                     android:textSize="12.5sp" />
             </LinearLayout>
@@ -427,7 +427,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Academic Footer -->
+        <!-- Commercial Footer -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -438,26 +438,9 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Universitas Ma'soem • Pemrograman Mobile"
+                android:text="VibeHub v1.0 • Smart Cafe Audio Platform"
                 android:textColor="@color/vh_text_muted"
                 android:textSize="11sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Dosen Pengampu: Muhammad Prakarsa A.S., M.Kom."
-                android:textColor="@color/vh_text_muted"
-                android:textSize="10.5sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Kolaborasi: Hasbi As Shiddiq &amp; Cecep Ridky Mulyana"
-                android:textColor="@color/vh_accent_green"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
         </LinearLayout>
 
     </LinearLayout>

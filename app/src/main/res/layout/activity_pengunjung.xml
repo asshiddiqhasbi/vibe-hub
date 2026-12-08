@@ -128,52 +128,59 @@
             android:paddingHorizontal="18dp">
 
             <!-- Now Playing Card -->
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardNowPlaying"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:background="@drawable/bg_now_playing_vh"
-                android:orientation="vertical"
-                android:padding="16dp">
+                app:cardBackgroundColor="@color/vh_surface"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2E3D4F"
+                app:strokeWidth="1.2dp">
 
                 <LinearLayout
+                    android:id="@+id/layoutNowPlayingBg"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:background="@drawable/bg_now_playing_vh"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:contentDescription="Equalizer"
-                        android:src="@drawable/ic_equalizer"
-                        app:tint="@color/vh_accent_green" />
-
-                    <TextView
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:text="SEDANG DIPUTAR DI SPEAKER KAFE"
-                        android:textColor="@color/vh_accent_green"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/btnSimNext"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_pill_dark"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:paddingHorizontal="9dp"
-                        android:paddingVertical="3dp"
-                        android:text="Next ⏭"
-                        android:textColor="@color/vh_text_secondary"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:contentDescription="Equalizer"
+                            android:src="@drawable/ic_equalizer"
+                            app:tint="@color/vh_accent_green" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:text="SEDANG DIPUTAR DI SPEAKER KAFE"
+                            android:textColor="@color/vh_accent_green"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_green"
+                            android:paddingHorizontal="9dp"
+                            android:paddingVertical="3dp"
+                            android:text="ON AIR"
+                            android:textColor="@color/vh_accent_green"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -281,7 +288,8 @@
                         android:textColor="@color/vh_text_muted"
                         android:textSize="10.5sp" />
                 </LinearLayout>
-            </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Search Queue Bar -->
             <LinearLayout
@@ -490,100 +498,128 @@
             android:paddingHorizontal="18dp"
             android:visibility="gone">
 
-            <!-- Visitor Session Card -->
+            <!-- Digital Table Pass Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 app:cardBackgroundColor="@color/vh_surface"
-                app:cardCornerRadius="18dp"
+                app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/vh_stroke"
-                app:strokeWidth="1dp">
+                app:strokeWidth="1.2dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="SESI MEJA PENGUNJUNG"
-                        android:textColor="@color/vh_accent_cyan"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                    android:padding="18dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <EditText
-                            android:id="@+id/etSessionName"
+                        <LinearLayout
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1.2"
-                            android:background="@drawable/bg_input_dark"
-                            android:hint="Nama Anda"
-                            android:inputType="textPersonName"
-                            android:paddingHorizontal="12dp"
-                            android:textColor="@color/vh_text_primary"
-                            android:textColorHint="@color/vh_text_muted"
-                            android:textSize="13sp" />
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                        <EditText
-                            android:id="@+id/etSessionTable"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="0.8"
-                            android:background="@drawable/bg_input_dark"
-                            android:hint="Meja 04"
-                            android:inputType="text"
-                            android:paddingHorizontal="12dp"
-                            android:textColor="@color/vh_text_primary"
-                            android:textColorHint="@color/vh_text_muted"
-                            android:textSize="13sp" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="KARTU MEJA AKTIF"
+                                android:textColor="@color/vh_accent_cyan"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvCardTableBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Meja 04"
+                                android:textColor="@color/vh_text_primary"
+                                android:textSize="24sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvCardTableIdentity"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Tamu Meja 04 • Terhubung ke Kafe"
+                                android:textColor="@color/vh_text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_dark"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="10dp">
+
+                            <TextView
+                                android:id="@+id/tvStatMyRequests"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/vh_accent_green"
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Request"
+                                android:textColor="@color/vh_text_muted"
+                                android:textSize="10.5sp" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="14dp"
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSaveSession"
+                            android:id="@+id/btnChangeTableTab"
                             android:layout_width="0dp"
-                            android:layout_height="40dp"
+                            android:layout_height="42dp"
                             android:layout_marginEnd="8dp"
                             android:layout_weight="1"
-                            android:backgroundTint="@color/vh_accent_green"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:text="Simpan Sesi"
-                            android:textAllCaps="false"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12.5sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="12dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnResetDemo"
-                            android:layout_width="wrap_content"
-                            android:layout_height="40dp"
                             android:backgroundTint="@color/vh_surface_alt"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:text="Reset Demo"
+                            android:text="Ganti Meja / Scan QR"
                             android:textAllCaps="false"
-                            android:textColor="@color/vh_text_secondary"
+                            android:textColor="@color/vh_accent_cyan"
                             android:textSize="12sp"
+                            android:textStyle="bold"
                             app:cornerRadius="12dp"
-                            app:strokeColor="@color/vh_stroke"
+                            app:strokeColor="@color/vh_accent_cyan"
+                            app:strokeWidth="1dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnCheckoutTab"
+                            android:layout_width="wrap_content"
+                            android:layout_height="42dp"
+                            android:backgroundTint="@color/vh_danger_bg"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="Keluar Meja"
+                            android:textAllCaps="false"
+                            android:textColor="@color/vh_danger"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="12dp"
+                            app:strokeColor="@color/vh_danger"
                             app:strokeWidth="1dp" />
                     </LinearLayout>
                 </LinearLayout>

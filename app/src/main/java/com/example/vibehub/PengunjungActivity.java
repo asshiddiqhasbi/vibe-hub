@@ -2,6 +2,10 @@ package com.example.vibehub;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,11 +20,17 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.ColorUtils;
+import androidx.palette.graphics.Palette;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.target.CustomTarget;
+import com.bumptech.glide.request.transition.Transition;
 import com.example.vibehub.adapter.HistoryAdapter;
 import com.example.vibehub.adapter.QueueAdapter;
 import com.example.vibehub.adapter.SongCatalogAdapter;
@@ -31,6 +41,7 @@ import com.example.vibehub.model.SongModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.firebase.database.ValueEventListener;
 
@@ -65,8 +76,9 @@ public class PengunjungActivity extends AppCompatActivity {
     private FloatingActionButton fabRequest;
 
     // Tab 1: Queue + Now Playing
+    private LinearLayout layoutNowPlayingBg;
     private ImageView ivNpCover, ivNpPlaceholder;
-    private TextView tvNpTitle, tvNpArtist, tvNpElapsed, tvNpDuration, btnSimNext, tvQueueCount, tvEmptyQueue;
+    private TextView tvNpTitle, tvNpArtist, tvNpElapsed, tvNpDuration, tvQueueCount, tvEmptyQueue;
     private ProgressBar progressNowPlaying;
     private EditText etSearchQueue;
     private RecyclerView rvQueue;
@@ -76,6 +88,7 @@ public class PengunjungActivity extends AppCompatActivity {
     private final ArrayList<QueueRequestModel> allCloudItems = new ArrayList<>();
     private QueueRequestModel currentPlaying;
     private String lastPlayingKey = "";
+    private String lastNpCoverUrl = "";
 
     // Playback progress ticker
     private final Handler playbackHandler = new Handler(Looper.getMainLooper());
@@ -90,11 +103,10 @@ public class PengunjungActivity extends AppCompatActivity {
     private final ArrayList<SongModel> displayedSongsList = new ArrayList<>();
     private String selectedGenre = "Semua";
 
-    // Tab 3: History & Session
-    private EditText etSessionName, etSessionTable;
-    private MaterialButton btnSaveSession, btnResetDemo;
+    // Tab 3: Digital Table Card & History
+    private TextView tvCardTableBadge, tvCardTableIdentity, tvStatMyRequests, tvEmptyHistory;
+    private MaterialButton btnChangeTableTab, btnCheckoutTab;
     private RecyclerView rvHistory;
-    private TextView tvEmptyHistory;
     private HistoryAdapter historyAdapter;
     private final ArrayList<QueueRequestModel> historyList = new ArrayList<>();
 
@@ -128,6 +140,12 @@ public class PengunjungActivity extends AppCompatActivity {
         refreshCatalogData();
 
         playbackHandler.postDelayed(playbackTicker, 1000);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadSessionData();
     }
 
     @Override
@@ -190,7 +208,6 @@ public class PengunjungActivity extends AppCompatActivity {
                 String myTable = prefs.getString(KEY_TABLE_NUM, "Meja 04").trim();
                 Set<String> upvotedKeys = getUpvotedKeys();
 
-                // Tandai item milikku & status upvote lokal
                 for (QueueRequestModel item : allItems) {
                     boolean mine = item.getTableNumber() != null
                             && item.getTableNumber().trim().equalsIgnoreCase(myTable);
@@ -249,13 +266,13 @@ public class PengunjungActivity extends AppCompatActivity {
         bottomNavPengunjung = findViewById(R.id.bottomNavPengunjung);
         fabRequest = findViewById(R.id.fabRequest);
 
+        layoutNowPlayingBg = findViewById(R.id.layoutNowPlayingBg);
         ivNpCover = findViewById(R.id.ivNpCover);
         ivNpPlaceholder = findViewById(R.id.ivNpPlaceholder);
         tvNpTitle = findViewById(R.id.tvNpTitle);
         tvNpArtist = findViewById(R.id.tvNpArtist);
         tvNpElapsed = findViewById(R.id.tvNpElapsed);
         tvNpDuration = findViewById(R.id.tvNpDuration);
-        btnSimNext = findViewById(R.id.btnSimNext);
         progressNowPlaying = findViewById(R.id.progressNowPlaying);
         etSearchQueue = findViewById(R.id.etSearchQueue);
         tvQueueCount = findViewById(R.id.tvQueueCount);
@@ -266,10 +283,11 @@ public class PengunjungActivity extends AppCompatActivity {
         chipGroupGenre = findViewById(R.id.chipGroupGenre);
         rvCatalog = findViewById(R.id.rvCatalog);
 
-        etSessionName = findViewById(R.id.etSessionName);
-        etSessionTable = findViewById(R.id.etSessionTable);
-        btnSaveSession = findViewById(R.id.btnSaveSession);
-        btnResetDemo = findViewById(R.id.btnResetDemo);
+        tvCardTableBadge = findViewById(R.id.tvCardTableBadge);
+        tvCardTableIdentity = findViewById(R.id.tvCardTableIdentity);
+        tvStatMyRequests = findViewById(R.id.tvStatMyRequests);
+        btnChangeTableTab = findViewById(R.id.btnChangeTableTab);
+        btnCheckoutTab = findViewById(R.id.btnCheckoutTab);
         rvHistory = findViewById(R.id.rvHistory);
         tvEmptyHistory = findViewById(R.id.tvEmptyHistory);
     }
@@ -317,8 +335,15 @@ public class PengunjungActivity extends AppCompatActivity {
 
             @Override
             public void onDeleteClick(QueueRequestModel item) {
-                firebaseRepo.deleteRequest(item.getFirebaseKey());
-                Toast.makeText(PengunjungActivity.this, "Request lagu dibatalkan", Toast.LENGTH_SHORT).show();
+                new MaterialAlertDialogBuilder(PengunjungActivity.this)
+                        .setTitle("Batalkan Request?")
+                        .setMessage("Lagu \"" + item.getSongTitle() + "\" akan dihapus dari antrean kafe.")
+                        .setPositiveButton("Ya, Batalkan", (dialog, which) -> {
+                            firebaseRepo.deleteRequest(item.getFirebaseKey());
+                            Toast.makeText(PengunjungActivity.this, "Request lagu dibatalkan", Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("Tidak", null)
+                        .show();
             }
 
             @Override
@@ -334,15 +359,14 @@ public class PengunjungActivity extends AppCompatActivity {
     private void setupListeners() {
         btnBackRole.setOnClickListener(v -> finish());
 
-        tvHeaderTableInfo.setOnClickListener(v -> {
-            startActivity(new Intent(PengunjungActivity.this, VisitorCheckInActivity.class));
-        });
+        tvHeaderTableInfo.setOnClickListener(v ->
+                startActivity(new Intent(PengunjungActivity.this, VisitorCheckInActivity.class)));
 
-        btnVisitorLogout.setOnClickListener(v -> {
-            prefs.edit().putBoolean(VisitorCheckInActivity.KEY_VISITOR_CHECKED_IN, false).apply();
-            Toast.makeText(this, "Checkout meja berhasil", Toast.LENGTH_SHORT).show();
-            finish();
-        });
+        btnChangeTableTab.setOnClickListener(v ->
+                startActivity(new Intent(PengunjungActivity.this, VisitorCheckInActivity.class)));
+
+        btnVisitorLogout.setOnClickListener(v -> confirmCheckout());
+        btnCheckoutTab.setOnClickListener(v -> confirmCheckout());
 
         bottomNavPengunjung.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
@@ -353,17 +377,8 @@ public class PengunjungActivity extends AppCompatActivity {
             return true;
         });
 
-        fabRequest.setOnClickListener(v -> {
-            Intent intent = new Intent(PengunjungActivity.this, FormRequestActivity.class);
-            startActivity(intent);
-        });
-
-        btnSimNext.setOnClickListener(v -> {
-            QueueRequestModel next = firebaseRepo.advanceNextTrack(currentPlaying, allQueuedList);
-            if (next != null) {
-                Toast.makeText(this, "Memajukan ke: " + next.getSongTitle(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        fabRequest.setOnClickListener(v ->
+                startActivity(new Intent(PengunjungActivity.this, FormRequestActivity.class)));
 
         etSearchQueue.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -394,67 +409,88 @@ public class PengunjungActivity extends AppCompatActivity {
             }
             filterCatalog();
         });
+    }
 
-        btnSaveSession.setOnClickListener(v -> {
-            String table = etSessionTable.getText().toString().trim();
-            if (table.isEmpty()) {
-                Toast.makeText(this, "Nomor meja wajib diisi", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            String name = etSessionName.getText().toString().trim();
-            if (name.isEmpty()) {
-                name = "Tamu " + table;
-                etSessionName.setText(name);
-            }
-            prefs.edit().putString(KEY_USER_NAME, name).putString(KEY_TABLE_NUM, table).apply();
-            updateHeaderSession(name, table);
-            refreshHistoryFromCloud();
-            Toast.makeText(this, "Sesi meja berhasil disimpan", Toast.LENGTH_SHORT).show();
-        });
-
-        btnResetDemo.setOnClickListener(v -> {
-            prefs.edit().remove(KEY_UPVOTED_SET).apply();
-            firebaseRepo.resetDemoQueue();
-            elapsedSeconds = 0;
-            Toast.makeText(this, "Data demo antrean cloud direset", Toast.LENGTH_SHORT).show();
-        });
+    private void confirmCheckout() {
+        String table = prefs.getString(KEY_TABLE_NUM, "Meja 04");
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Keluar dari " + table + "?")
+                .setMessage("Sesi meja kamu akan diakhiri dan kamu bisa check-in ulang nanti.")
+                .setPositiveButton("Keluar", (dialog, which) -> {
+                    prefs.edit().putBoolean(VisitorCheckInActivity.KEY_VISITOR_CHECKED_IN, false).apply();
+                    Toast.makeText(this, "Checkout meja berhasil", Toast.LENGTH_SHORT).show();
+                    finish();
+                })
+                .setNegativeButton("Batal", null)
+                .show();
     }
 
     private void loadSessionData() {
-        String name = prefs.getString(KEY_USER_NAME, "Hasbi");
+        String name = prefs.getString(KEY_USER_NAME, "Tamu Meja 04");
         String table = prefs.getString(KEY_TABLE_NUM, "Meja 04");
-        etSessionName.setText(name);
-        etSessionTable.setText(table);
-        updateHeaderSession(name, table);
-    }
-
-    private void updateHeaderSession(String name, String table) {
         tvHeaderTableInfo.setText(table + " • " + name);
+        tvCardTableBadge.setText(table);
+        tvCardTableIdentity.setText(name + " • Terhubung ke Kafe");
     }
 
     private void refreshNowPlaying() {
         if (currentPlaying != null) {
             tvNpTitle.setText(currentPlaying.getSongTitle());
-            tvNpArtist.setText(currentPlaying.getArtist() + " • " + currentPlaying.getTableNumber() + " (" + currentPlaying.getRequesterName() + ")");
+            tvNpArtist.setText(currentPlaying.getArtist() + " • " + currentPlaying.getTableNumber());
             tvNpDuration.setText(currentPlaying.getFormattedDuration());
-            if (currentPlaying.getCoverUrl() != null && !currentPlaying.getCoverUrl().trim().isEmpty()) {
+            String coverUrl = currentPlaying.getCoverUrl();
+            if (coverUrl != null && !coverUrl.trim().isEmpty()) {
                 ivNpCover.setVisibility(View.VISIBLE);
                 ivNpPlaceholder.setVisibility(View.GONE);
-                Glide.with(this).load(currentPlaying.getCoverUrl()).centerCrop().into(ivNpCover);
+                if (!coverUrl.equals(lastNpCoverUrl)) {
+                    lastNpCoverUrl = coverUrl;
+                    loadNowPlayingCoverAndPalette(coverUrl);
+                }
             } else {
+                lastNpCoverUrl = "";
                 ivNpCover.setVisibility(View.GONE);
                 ivNpPlaceholder.setVisibility(View.VISIBLE);
+                layoutNowPlayingBg.setBackgroundResource(R.drawable.bg_now_playing_vh);
             }
             updateNowPlayingProgressUI();
         } else {
+            lastNpCoverUrl = "";
             tvNpTitle.setText("Belum Ada Lagu Diputar");
             tvNpArtist.setText("Menunggu Barista memutar lagu...");
             tvNpElapsed.setText("00:00");
             tvNpDuration.setText("00:00");
             ivNpCover.setVisibility(View.GONE);
             ivNpPlaceholder.setVisibility(View.VISIBLE);
+            layoutNowPlayingBg.setBackgroundResource(R.drawable.bg_now_playing_vh);
             progressNowPlaying.setProgress(0);
         }
+    }
+
+    private void loadNowPlayingCoverAndPalette(String coverUrl) {
+        Glide.with(this)
+                .asBitmap()
+                .load(coverUrl)
+                .into(new CustomTarget<Bitmap>() {
+                    @Override
+                    public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
+                        ivNpCover.setImageBitmap(resource);
+                        Palette.from(resource).generate(palette -> {
+                            if (palette == null) return;
+                            int dominant = palette.getDarkVibrantColor(
+                                    palette.getDarkMutedColor(Color.parseColor("#132A2E")));
+                            int blended = ColorUtils.blendARGB(dominant, Color.parseColor("#17171F"), 0.42f);
+                            GradientDrawable grad = new GradientDrawable(
+                                    GradientDrawable.Orientation.TL_BR,
+                                    new int[]{blended, Color.parseColor("#17171F")}
+                            );
+                            grad.setCornerRadius(44f);
+                            layoutNowPlayingBg.setBackground(grad);
+                        });
+                    }
+
+                    @Override
+                    public void onLoadCleared(@Nullable Drawable placeholder) {}
+                });
     }
 
     private void updateNowPlayingProgressUI() {
@@ -515,6 +551,7 @@ public class PengunjungActivity extends AppCompatActivity {
                 historyList.add(item);
             }
         }
+        tvStatMyRequests.setText(String.valueOf(historyList.size()));
         historyAdapter.notifyDataSetChanged();
         tvEmptyHistory.setVisibility(historyList.isEmpty() ? View.VISIBLE : View.GONE);
         rvHistory.setVisibility(historyList.isEmpty() ? View.GONE : View.VISIBLE);

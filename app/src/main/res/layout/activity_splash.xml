@@ -62,7 +62,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="32dp"
         android:alpha="0"
-        android:text="Hasbi As Shiddiq • Cecep Ridky Mulyana"
+        android:text="VibeHub Audio Platform"
         android:textColor="@color/vh_text_muted"
         android:textSize="11.5sp"
         app:layout_constraintBottom_toBottomOf="parent"
