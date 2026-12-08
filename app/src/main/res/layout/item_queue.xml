@@ -1,175 +1,119 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
+    android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="@color/vh_surface"
-    app:cardCornerRadius="18dp"
-    app:cardElevation="0dp"
-    app:strokeColor="@color/vh_stroke"
-    app:strokeWidth="1dp">
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="18dp"
+    android:paddingVertical="12dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <!-- Clean Tabular Rank Number -->
+    <TextView
+        android:id="@+id/tvRankNumber"
+        android:layout_width="28dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="14dp">
+        android:gravity="center"
+        android:text="1"
+        android:textColor="@color/vh_text_muted"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
-        <!-- Rank Badge -->
+    <!-- Song Info -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
         <LinearLayout
-            android:id="@+id/layoutRankBadge"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="@drawable/bg_pill_dark"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvRankNumber"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="#1"
-                android:textColor="@color/vh_text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Song Info -->
-        <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="10dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvQueueSongTitle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Evaluasi"
-                    android:textColor="@color/vh_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvUpNextBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_pill_amber"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="2dp"
-                    android:text="UP NEXT"
-                    android:textColor="@color/vh_accent_amber"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-            </LinearLayout>
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tvQueueArtist"
-                android:layout_width="match_parent"
+                android:id="@+id/tvQueueSongTitle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Hindia • Indie • 03:11"
-                android:textColor="@color/vh_text_secondary"
-                android:textSize="12sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvQueueRequester"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_cyan"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="2dp"
-                    android:text="Meja 05 • Dimas"
-                    android:textColor="@color/vh_accent_cyan"
-                    android:textSize="10.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvQueueMineBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_pill_green"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="2dp"
-                    android:text="Milikku"
-                    android:textColor="@color/vh_accent_green"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-            </LinearLayout>
+                android:text="Evaluasi"
+                android:textColor="@color/vh_text_primary"
+                android:textSize="15.5sp"
+                android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/tvQueueNotes"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="&quot;Semangat buat yang lagi nugas!&quot;"
-                android:textColor="@color/vh_text_muted"
-                android:textSize="11.5sp"
-                android:textStyle="italic"
-                android:visibility="visible" />
-        </LinearLayout>
-
-        <!-- Upvote Button -->
-        <LinearLayout
-            android:id="@+id/btnUpvote"
-            android:layout_width="52dp"
-            android:layout_height="56dp"
-            android:background="@drawable/bg_pill_dark"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingVertical="6dp">
-
-            <ImageView
-                android:id="@+id/ivUpvoteIcon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="Upvote"
-                android:src="@drawable/ic_upvote"
-                app:tint="@color/vh_text_secondary" />
-
-            <TextView
-                android:id="@+id/tvVoteCount"
+                android:id="@+id/tvUpNextBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="7"
-                android:textColor="@color/vh_text_primary"
-                android:textSize="12.5sp"
-                android:textStyle="bold" />
+                android:layout_marginStart="8dp"
+                android:text="BERIKUTNYA"
+                android:textColor="@color/vh_accent_green"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/tvQueueArtist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Hindia • Meja 05"
+            android:textColor="@color/vh_text_secondary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvQueueNotes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Semangat buat yang lagi nugas!"
+            android:textColor="@color/vh_text_muted"
+            android:textSize="12sp"
+            android:visibility="visible" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+
+    <!-- Minimalist Upvote Pill -->
+    <LinearLayout
+        android:id="@+id/btnUpvote"
+        android:layout_width="wrap_content"
+        android:layout_height="34dp"
+        android:background="@drawable/bg_pill_dark"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingHorizontal="11dp">
+
+        <ImageView
+            android:id="@+id/ivUpvoteIcon"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:contentDescription="Upvote"
+            android:src="@drawable/ic_upvote"
+            app:tint="@color/vh_text_secondary" />
+
+        <TextView
+            android:id="@+id/tvVoteCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:text="7"
+            android:textColor="@color/vh_text_primary"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</LinearLayout>

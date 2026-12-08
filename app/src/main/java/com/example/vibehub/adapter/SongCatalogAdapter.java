@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -14,7 +15,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.vibehub.R;
 import com.example.vibehub.model.SongModel;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
 import java.util.List;
@@ -50,8 +50,8 @@ public class SongCatalogAdapter extends RecyclerView.Adapter<SongCatalogAdapter.
         SongModel song = songList.get(position);
         holder.tvCatalogTitle.setText(song.getTitle());
         holder.tvCatalogArtist.setText(song.getArtist());
-        holder.tvCatalogGenre.setText(song.getGenre());
-        holder.tvCatalogDuration.setText(song.getFormattedDuration());
+        holder.tvCatalogGenre.setText("• " + song.getGenre());
+        holder.tvCatalogDuration.setText("• " + song.getFormattedDuration());
 
         if (song.getCoverUrl() != null && !song.getCoverUrl().trim().isEmpty()) {
             holder.ivCatalogCover.setVisibility(View.VISIBLE);
@@ -97,7 +97,7 @@ public class SongCatalogAdapter extends RecyclerView.Adapter<SongCatalogAdapter.
         MaterialCardView cardSongAvatar;
         ImageView ivCatalogCover;
         TextView tvSongInitial, tvCatalogTitle, tvCatalogArtist, tvCatalogGenre, tvCatalogDuration;
-        MaterialButton btnQuickRequest;
+        ImageButton btnQuickRequest;
 
         public SongViewHolder(@NonNull View itemView) {
             super(itemView);

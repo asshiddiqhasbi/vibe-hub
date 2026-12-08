@@ -18,7 +18,7 @@ import com.example.vibehub.model.QueueRequestModel;
 import java.util.List;
 
 /**
- * Adapter RecyclerView untuk daftar Antrean Live pada Mode Pengunjung.
+ * Adapter RecyclerView untuk daftar Antrean Live dengan tata letak flat minimalis.
  */
 public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHolder> {
 
@@ -49,26 +49,26 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
         QueueRequestModel item = queueList.get(position);
         int rank = position + 1;
 
-        holder.tvRankNumber.setText("#" + rank);
+        holder.tvRankNumber.setText(String.valueOf(rank));
         holder.tvQueueSongTitle.setText(item.getSongTitle());
-        holder.tvQueueArtist.setText(item.getArtist() + " • " + item.getGenre() + " • " + item.getFormattedDuration());
-        holder.tvQueueRequester.setText(item.getTableNumber() + " • " + item.getRequesterName());
+
+        String meta = item.getArtist() + " • " + item.getTableNumber();
+        if (item.isMyRequest()) {
+            meta += " • Milikku";
+        }
+        holder.tvQueueArtist.setText(meta);
 
         if (rank == 1) {
             holder.tvUpNextBadge.setVisibility(View.VISIBLE);
-            holder.layoutRankBadge.setBackgroundResource(R.drawable.bg_pill_amber);
-            holder.tvRankNumber.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_amber));
+            holder.tvRankNumber.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_green));
         } else {
             holder.tvUpNextBadge.setVisibility(View.GONE);
-            holder.layoutRankBadge.setBackgroundResource(R.drawable.bg_pill_dark);
-            holder.tvRankNumber.setTextColor(ContextCompat.getColor(context, R.color.vh_text_primary));
+            holder.tvRankNumber.setTextColor(ContextCompat.getColor(context, R.color.vh_text_muted));
         }
-
-        holder.tvQueueMineBadge.setVisibility(item.isMyRequest() ? View.VISIBLE : View.GONE);
 
         if (item.getNotes() != null && !item.getNotes().trim().isEmpty()) {
             holder.tvQueueNotes.setVisibility(View.VISIBLE);
-            holder.tvQueueNotes.setText("\"" + item.getNotes().trim() + "\"");
+            holder.tvQueueNotes.setText(item.getNotes().trim());
         } else {
             holder.tvQueueNotes.setVisibility(View.GONE);
         }
@@ -103,19 +103,16 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
     }
 
     static class QueueViewHolder extends RecyclerView.ViewHolder {
-        LinearLayout layoutRankBadge, btnUpvote;
-        TextView tvRankNumber, tvQueueSongTitle, tvUpNextBadge, tvQueueArtist, tvQueueRequester, tvQueueMineBadge, tvQueueNotes, tvVoteCount;
+        LinearLayout btnUpvote;
+        TextView tvRankNumber, tvQueueSongTitle, tvUpNextBadge, tvQueueArtist, tvQueueNotes, tvVoteCount;
         ImageView ivUpvoteIcon;
 
         public QueueViewHolder(@NonNull View itemView) {
             super(itemView);
-            layoutRankBadge = itemView.findViewById(R.id.layoutRankBadge);
             tvRankNumber = itemView.findViewById(R.id.tvRankNumber);
             tvQueueSongTitle = itemView.findViewById(R.id.tvQueueSongTitle);
             tvUpNextBadge = itemView.findViewById(R.id.tvUpNextBadge);
             tvQueueArtist = itemView.findViewById(R.id.tvQueueArtist);
-            tvQueueRequester = itemView.findViewById(R.id.tvQueueRequester);
-            tvQueueMineBadge = itemView.findViewById(R.id.tvQueueMineBadge);
             tvQueueNotes = itemView.findViewById(R.id.tvQueueNotes);
             btnUpvote = itemView.findViewById(R.id.btnUpvote);
             ivUpvoteIcon = itemView.findViewById(R.id.ivUpvoteIcon);
