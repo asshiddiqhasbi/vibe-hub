@@ -24,15 +24,16 @@ import java.util.List;
  */
 public class BaristaCatalogAdapter extends RecyclerView.Adapter<BaristaCatalogAdapter.SongHolder> {
 
-    public interface OnCatalogDeleteListener {
+    public interface OnCatalogActionListener {
+        void onPlaySong(SongModel song);
         void onDeleteSong(SongModel song);
     }
 
     private final Context context;
     private final List<SongModel> songs;
-    private final OnCatalogDeleteListener listener;
+    private final OnCatalogActionListener listener;
 
-    public BaristaCatalogAdapter(Context context, List<SongModel> songs, OnCatalogDeleteListener listener) {
+    public BaristaCatalogAdapter(Context context, List<SongModel> songs, OnCatalogActionListener listener) {
         this.context = context;
         this.songs = songs;
         this.listener = listener;
@@ -72,6 +73,14 @@ public class BaristaCatalogAdapter extends RecyclerView.Adapter<BaristaCatalogAd
             }
         }
 
+        holder.btnBaristaPlaySong.setOnClickListener(v -> {
+            if (listener != null) listener.onPlaySong(song);
+        });
+
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onPlaySong(song);
+        });
+
         holder.btnBaristaDeleteSong.setOnClickListener(v -> {
             if (listener != null) listener.onDeleteSong(song);
         });
@@ -86,7 +95,7 @@ public class BaristaCatalogAdapter extends RecyclerView.Adapter<BaristaCatalogAd
         MaterialCardView cardBaristaSongAvatar;
         ImageView ivBaristaSongCover;
         TextView tvBaristaSongInitial, tvBaristaCatTitle, tvBaristaCatArtist, tvBaristaAudioBadge;
-        ImageButton btnBaristaDeleteSong;
+        ImageButton btnBaristaPlaySong, btnBaristaDeleteSong;
 
         public SongHolder(@NonNull View itemView) {
             super(itemView);
@@ -96,6 +105,7 @@ public class BaristaCatalogAdapter extends RecyclerView.Adapter<BaristaCatalogAd
             tvBaristaCatTitle = itemView.findViewById(R.id.tvBaristaCatTitle);
             tvBaristaCatArtist = itemView.findViewById(R.id.tvBaristaCatArtist);
             tvBaristaAudioBadge = itemView.findViewById(R.id.tvBaristaAudioBadge);
+            btnBaristaPlaySong = itemView.findViewById(R.id.btnBaristaPlaySong);
             btnBaristaDeleteSong = itemView.findViewById(R.id.btnBaristaDeleteSong);
         }
     }

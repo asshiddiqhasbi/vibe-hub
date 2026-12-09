@@ -106,6 +106,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
     private boolean isShuffle = false;
     private int repeatMode = REPEAT_OFF;
+    private int catalogAutoIndex = 0;
     private final Random random = new Random();
 
     private ObjectAnimator vinylAnimator;
@@ -328,7 +329,15 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         rvBaristaQueue.setAdapter(adapter);
 
         rvBaristaCatalog.setLayoutManager(new LinearLayoutManager(this));
-        catalogAdapter = new BaristaCatalogAdapter(this, displayedCatalogSongs, song ->
+        catalogAdapter = new BaristaCatalogAdapter(this, displayedCatalogSongs, new BaristaCatalogAdapter.OnCatalogActionListener() {
+            @Override
+            public void onPlaySong(SongModel song) {
+                playSongFromCatalog(song, "Memutar dari Katalog: ");
+                bottomNavBarista.setSelectedItemId(R.id.nav_barista_player);
+            }
+
+            @Override
+            public void onDeleteSong(SongModel song) {
                 new MaterialAlertDialogBuilder(BaristaActivity.this)
                         .setTitle("Hapus dari Katalog?")
                         .setMessage("Lagu \"" + song.getTitle() + "\" akan dihapus dari katalog kafe.")
@@ -337,8 +346,9 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                             Toast.makeText(BaristaActivity.this, "Lagu dihapus dari katalog", Toast.LENGTH_SHORT).show();
                         })
                         .setNegativeButton("Batal", null)
-                        .show()
-        );
+                        .show();
+            }
+        });
         rvBaristaCatalog.setAdapter(catalogAdapter);
     }
 
@@ -392,7 +402,13 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
         btnHostPlayPause.setOnClickListener(v -> {
             if (currentPlaying == null) {
-                Toast.makeText(this, "Tidak ada lagu yang diputar", Toast.LENGTH_SHORT).show();
+                if (!queueList.isEmpty()) {
+                    advanceAndPlayNext();
+                } else if (!allCatalogSongs.isEmpty()) {
+                    playNextFromCatalog("Putar Katalog: ");
+                } else {
+                    Toast.makeText(this, "Antrean dan katalog lagu masih kosong", Toast.LENGTH_SHORT).show();
+                }
                 return;
             }
             if (isBound && audioService != null) {
@@ -470,7 +486,12 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         if (currentPlaying != null) {
             tvHostTitle.setText(currentPlaying.getSongTitle());
             tvHostArtist.setText(currentPlaying.getArtist() + " • " + currentPlaying.getGenre());
-            tvHostRequester.setText("Request " + currentPlaying.getTableNumber() + " • " + currentPlaying.getRequesterName());
+            String tableLabel = currentPlaying.getTableNumber();
+            if ("Playlist Kafe".equals(tableLabel)) {
+                tvHostRequester.setText("Playlist Kafe • " + currentPlaying.getRequesterName());
+            } else {
+                tvHostRequester.setText("Request " + tableLabel + " • " + currentPlaying.getRequesterName());
+            }
             tvHostDuration.setText(currentPlaying.getFormattedDuration());
             seekBarHost.setMax(currentPlaying.getDurationSeconds());
 
@@ -497,7 +518,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         } else {
             lastCoverLoaded = "";
             tvHostTitle.setText("Belum Ada Lagu Aktif");
-            tvHostArtist.setText("Menunggu request dari pengunjung");
+            tvHostArtist.setText("Tekan Play atau pilih lagu dari Kelola Katalog");
             tvHostRequester.setText("Sound System Idle");
             ivVinylCover.setVisibility(View.GONE);
             tvVinylInitial.setVisibility(View.VISIBLE);
@@ -560,19 +581,57 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             startTrackInService(currentPlaying);
             return;
         }
-        if (isShuffle && queueList.size() > 1) {
-            QueueRequestModel randomPick = queueList.get(random.nextInt(queueList.size()));
-            String currentKey = currentPlaying != null ? currentPlaying.getFirebaseKey() : null;
-            firebaseRepo.playSpecificRequestNow(randomPick.getFirebaseKey(), currentKey);
-            Toast.makeText(this, "Acak: " + randomPick.getSongTitle(), Toast.LENGTH_SHORT).show();
-            return;
+        if (!queueList.isEmpty()) {
+            if (isShuffle && queueList.size() > 1) {
+                QueueRequestModel randomPick = queueList.get(random.nextInt(queueList.size()));
+                String currentKey = currentPlaying != null ? currentPlaying.getFirebaseKey() : null;
+                firebaseRepo.playSpecificRequestNow(randomPick.getFirebaseKey(), currentKey);
+                Toast.makeText(this, "Acak: " + randomPick.getSongTitle(), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            QueueRequestModel next = firebaseRepo.advanceNextTrack(currentPlaying, queueList);
+            if (next != null) {
+                Toast.makeText(this, "Auto-Play: " + next.getSongTitle(), Toast.LENGTH_SHORT).show();
+                return;
+            }
         }
-        QueueRequestModel next = firebaseRepo.advanceNextTrack(currentPlaying, queueList);
-        if (next != null) {
-            Toast.makeText(this, "Auto-Play: " + next.getSongTitle(), Toast.LENGTH_SHORT).show();
+        if (!allCatalogSongs.isEmpty()) {
+            playNextFromCatalog("Auto-DJ Kafe: ");
         } else {
-            Toast.makeText(this, "Semua antrean sudah selesai diputar", Toast.LENGTH_SHORT).show();
+            firebaseRepo.advanceNextTrack(currentPlaying, queueList);
+            Toast.makeText(this, "Antrean dan katalog lagu kosong", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void playNextFromCatalog(String toastPrefix) {
+        if (allCatalogSongs.isEmpty()) return;
+        SongModel picked;
+        if (isShuffle && allCatalogSongs.size() > 1) {
+            picked = allCatalogSongs.get(random.nextInt(allCatalogSongs.size()));
+            if (currentPlaying != null && picked.getTitle() != null
+                    && picked.getTitle().equals(currentPlaying.getSongTitle())) {
+                picked = allCatalogSongs.get((allCatalogSongs.indexOf(picked) + 1) % allCatalogSongs.size());
+            }
+        } else {
+            if (catalogAutoIndex >= allCatalogSongs.size()) {
+                catalogAutoIndex = 0;
+            }
+            picked = allCatalogSongs.get(catalogAutoIndex);
+            if (allCatalogSongs.size() > 1 && currentPlaying != null
+                    && picked.getTitle() != null
+                    && picked.getTitle().equals(currentPlaying.getSongTitle())) {
+                catalogAutoIndex = (catalogAutoIndex + 1) % allCatalogSongs.size();
+                picked = allCatalogSongs.get(catalogAutoIndex);
+            }
+            catalogAutoIndex = (catalogAutoIndex + 1) % allCatalogSongs.size();
+        }
+        playSongFromCatalog(picked, toastPrefix);
+    }
+
+    private void playSongFromCatalog(SongModel song, String toastPrefix) {
+        String currentKey = currentPlaying != null ? currentPlaying.getFirebaseKey() : null;
+        firebaseRepo.playCatalogSongAsHost(song, currentKey);
+        Toast.makeText(this, toastPrefix + song.getTitle(), Toast.LENGTH_SHORT).show();
     }
 
     private void updatePlaybackUI(boolean isPlaying, int elapsedSec, int durationSec) {

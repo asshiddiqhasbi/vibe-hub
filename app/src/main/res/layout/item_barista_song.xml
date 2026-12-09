@@ -85,6 +85,17 @@
     </LinearLayout>
 
     <ImageButton
+        android:id="@+id/btnBaristaPlaySong"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginEnd="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Putar Lagu"
+        android:padding="7dp"
+        android:src="@drawable/ic_play"
+        app:tint="@color/vh_accent_green" />
+
+    <ImageButton
         android:id="@+id/btnBaristaDeleteSong"
         android:layout_width="36dp"
         android:layout_height="36dp"

@@ -169,6 +169,33 @@ public class FirebaseRepository {
         }
     }
 
+    public void playCatalogSongAsHost(SongModel song, @Nullable String currentPlayingKey) {
+        if (song == null) return;
+        if (currentPlayingKey != null) {
+            queueRef.child(currentPlayingKey).child("status").setValue(QueueRequestModel.STATUS_FINISHED);
+        }
+        String nowStr = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date());
+        QueueRequestModel hostTrack = new QueueRequestModel(
+                song.getId(),
+                song.getTitle(),
+                song.getArtist(),
+                song.getGenre(),
+                song.getDurationSeconds(),
+                "Barista Host",
+                "Playlist Kafe",
+                "Diputar dari katalog kafe",
+                0,
+                false,
+                false,
+                QueueRequestModel.STATUS_PLAYING,
+                nowStr
+        );
+        hostTrack.setCoverUrl(song.getCoverUrl());
+        hostTrack.setAudioUrl(song.getAudioUrl());
+        hostTrack.setTimestamp(System.currentTimeMillis());
+        submitRequest(hostTrack);
+    }
+
     @Nullable
     public QueueRequestModel advanceNextTrack(@Nullable QueueRequestModel currentPlaying,
                                               List<QueueRequestModel> queuedList) {
