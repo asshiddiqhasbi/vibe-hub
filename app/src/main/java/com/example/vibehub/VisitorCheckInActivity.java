@@ -46,7 +46,6 @@ public class VisitorCheckInActivity extends AppCompatActivity {
     private EditText etTableCode;
     private MaterialButton btnSimScanQr, btnUploadQr, btnCheckinSubmit;
     private ChipGroup chipGroupTables;
-    private TextView tvAutoIdentityPreview;
 
     private String selectedTable = "Meja 04";
     private boolean isUpdatingFromChip = false;
@@ -95,7 +94,6 @@ public class VisitorCheckInActivity extends AppCompatActivity {
         btnSimScanQr = findViewById(R.id.btnSimScanQr);
         btnUploadQr = findViewById(R.id.btnUploadQr);
         chipGroupTables = findViewById(R.id.chipGroupTables);
-        tvAutoIdentityPreview = findViewById(R.id.tvAutoIdentityPreview);
         btnCheckinSubmit = findViewById(R.id.btnCheckinSubmit);
     }
 
@@ -106,16 +104,15 @@ public class VisitorCheckInActivity extends AppCompatActivity {
         etTableCode.setText(qrCodeResult);
         etTableCode.setSelection(qrCodeResult.length());
         highlightMatchingChip(qrCodeResult);
-        updatePreview(qrCodeResult);
         isUpdatingFromChip = false;
         completeCheckIn(qrCodeResult);
     }
 
     private void setupTableChips() {
-        int bgDefault = ContextCompat.getColor(this, R.color.vh_surface_alt);
-        int bgChecked = ContextCompat.getColor(this, R.color.vh_accent_cyan_soft);
+        int bgDefault = ContextCompat.getColor(this, R.color.vh_surface);
+        int bgChecked = ContextCompat.getColor(this, R.color.vh_accent_green_soft);
         int strokeDefault = ContextCompat.getColor(this, R.color.vh_stroke);
-        int strokeChecked = ContextCompat.getColor(this, R.color.vh_accent_cyan);
+        int strokeChecked = ContextCompat.getColor(this, R.color.vh_accent_green);
         int textPrimary = ContextCompat.getColor(this, R.color.vh_text_primary);
 
         int[][] states = new int[][]{
@@ -144,7 +141,6 @@ public class VisitorCheckInActivity extends AppCompatActivity {
                 selectedTable = label;
                 etTableCode.setText(label);
                 etTableCode.setSelection(label.length());
-                updatePreview(label);
                 isUpdatingFromChip = false;
             });
 
@@ -157,7 +153,6 @@ public class VisitorCheckInActivity extends AppCompatActivity {
         selectedTable = existingTable;
         etTableCode.setText(existingTable);
         highlightMatchingChip(existingTable);
-        updatePreview(existingTable);
     }
 
     private void highlightMatchingChip(String tableLabel) {
@@ -179,7 +174,6 @@ public class VisitorCheckInActivity extends AppCompatActivity {
                 if (isUpdatingFromChip) return;
                 String normalized = normalizeTableInput(s.toString());
                 selectedTable = normalized;
-                updatePreview(normalized);
                 highlightMatchingChip(normalized);
             }
             @Override public void afterTextChanged(Editable s) {}
@@ -274,9 +268,5 @@ public class VisitorCheckInActivity extends AppCompatActivity {
             }
         }
         return clean;
-    }
-
-    private void updatePreview(String table) {
-        tvAutoIdentityPreview.setText("Identitas Otomatis: Tamu " + table);
     }
 }
