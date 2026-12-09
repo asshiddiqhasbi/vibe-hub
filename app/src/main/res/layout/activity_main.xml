@@ -153,27 +153,12 @@
                     android:backgroundTint="@color/vh_accent_green"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Check-In Meja →"
+                    android:text="Scan QR / Check-In Meja →"
                     android:textAllCaps="false"
                     android:textColor="#000000"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     app:cornerRadius="24dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnGantiMejaMain"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="8dp"
-                    android:backgroundTint="@color/vh_surface_alt"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="Ganti Meja / Scan QR Ulang"
-                    android:textAllCaps="false"
-                    android:textColor="@color/vh_text_primary"
-                    android:textSize="12.5sp"
-                    android:visibility="gone"
-                    app:cornerRadius="20dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
