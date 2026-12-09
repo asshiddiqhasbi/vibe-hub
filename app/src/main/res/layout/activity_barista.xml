@@ -111,39 +111,28 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="18dp"
             android:paddingBottom="28dp">
 
-            <!-- ==================== VINYL HOST PLAYER CARD ==================== -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardHostPlayer"
+            <!-- ==================== FULL-BLEED HOST PLAYER ==================== -->
+            <LinearLayout
+                android:id="@+id/layoutHostPlayerBg"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                app:cardBackgroundColor="@color/vh_surface"
-                app:cardCornerRadius="24dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/vh_stroke"
-                app:strokeWidth="1.2dp">
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="20dp">
 
-                <LinearLayout
-                    android:id="@+id/layoutHostPlayerBg"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical"
-                    android:padding="20dp">
-
-                    <!-- Spinning Vinyl Disc (Adapted from MusicHub) -->
+                    <!-- Spinning Vinyl Disc -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardBaristaVinyl"
-                        android:layout_width="164dp"
-                        android:layout_height="164dp"
+                        android:layout_width="176dp"
+                        android:layout_height="176dp"
                         app:cardBackgroundColor="@color/vh_surface_alt"
-                        app:cardCornerRadius="82dp"
-                        app:cardElevation="10dp"
-                        app:strokeColor="@color/vh_accent_purple"
-                        app:strokeWidth="2dp">
+                        app:cardCornerRadius="88dp"
+                        app:cardElevation="14dp"
+                        app:strokeWidth="0dp">
 
                         <FrameLayout
                             android:layout_width="match_parent"
@@ -316,19 +305,18 @@
                             app:tint="@color/vh_text_muted" />
                     </LinearLayout>
 
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
 
             <!-- ==================== CAFE REQUEST TOGGLE BAR ==================== -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginHorizontal="18dp"
+                android:layout_marginTop="6dp"
                 app:cardBackgroundColor="@color/vh_surface"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="@color/vh_stroke"
-                app:strokeWidth="1dp">
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -373,8 +361,9 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="18dp"
                 android:layout_marginTop="20dp"
-                android:layout_marginBottom="10dp"
+                android:layout_marginBottom="8dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 

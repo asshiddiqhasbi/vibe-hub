@@ -525,12 +525,11 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                             if (palette == null) return;
                             int dominant = palette.getDarkVibrantColor(
                                     palette.getDarkMutedColor(Color.parseColor("#2A1F4D")));
-                            int blended = ColorUtils.blendARGB(dominant, Color.parseColor("#17171F"), 0.45f);
+                            int blended = ColorUtils.blendARGB(dominant, Color.parseColor("#0D0D12"), 0.35f);
                             GradientDrawable grad = new GradientDrawable(
                                     GradientDrawable.Orientation.TOP_BOTTOM,
-                                    new int[]{blended, Color.parseColor("#17171F")}
+                                    new int[]{blended, Color.parseColor("#0D0D12")}
                             );
-                            grad.setCornerRadius(48f);
                             layoutHostPlayerBg.setBackground(grad);
                         });
                     }

@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -14,7 +15,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.vibehub.R;
 import com.example.vibehub.model.SongModel;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
 import java.util.List;
@@ -86,7 +86,7 @@ public class BaristaCatalogAdapter extends RecyclerView.Adapter<BaristaCatalogAd
         MaterialCardView cardBaristaSongAvatar;
         ImageView ivBaristaSongCover;
         TextView tvBaristaSongInitial, tvBaristaCatTitle, tvBaristaCatArtist, tvBaristaAudioBadge;
-        MaterialButton btnBaristaDeleteSong;
+        ImageButton btnBaristaDeleteSong;
 
         public SongHolder(@NonNull View itemView) {
             super(itemView);

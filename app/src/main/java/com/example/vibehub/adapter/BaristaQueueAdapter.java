@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -11,7 +12,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.vibehub.R;
 import com.example.vibehub.model.QueueRequestModel;
-import com.google.android.material.button.MaterialButton;
 
 import java.util.List;
 
@@ -45,14 +45,13 @@ public class BaristaQueueAdapter extends RecyclerView.Adapter<BaristaQueueAdapte
     @Override
     public void onBindViewHolder(@NonNull BaristaViewHolder holder, int position) {
         QueueRequestModel item = queueList.get(position);
-        holder.tvBaristaRank.setText("#" + (position + 1));
+        holder.tvBaristaRank.setText(String.valueOf(position + 1));
         holder.tvBaristaSongTitle.setText(item.getSongTitle());
-        holder.tvBaristaArtist.setText(item.getArtist() + " • " + item.getTableNumber()
-                + " (" + item.getRequesterName() + ") • ▲ " + item.getVotes() + " Votes");
+        holder.tvBaristaArtist.setText(item.getArtist() + " • " + item.getTableNumber() + " • ▲ " + item.getVotes());
 
         if (item.getNotes() != null && !item.getNotes().trim().isEmpty()) {
             holder.tvBaristaNotes.setVisibility(View.VISIBLE);
-            holder.tvBaristaNotes.setText("\"" + item.getNotes().trim() + "\"");
+            holder.tvBaristaNotes.setText(item.getNotes().trim());
         } else {
             holder.tvBaristaNotes.setVisibility(View.GONE);
         }
@@ -73,7 +72,7 @@ public class BaristaQueueAdapter extends RecyclerView.Adapter<BaristaQueueAdapte
 
     static class BaristaViewHolder extends RecyclerView.ViewHolder {
         TextView tvBaristaRank, tvBaristaSongTitle, tvBaristaArtist, tvBaristaNotes;
-        MaterialButton btnBaristaPlayNow, btnBaristaSkip;
+        ImageButton btnBaristaPlayNow, btnBaristaSkip;
 
         public BaristaViewHolder(@NonNull View itemView) {
             super(itemView);
