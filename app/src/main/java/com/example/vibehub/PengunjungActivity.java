@@ -56,6 +56,8 @@ public class PengunjungActivity extends AppCompatActivity {
     public static final String PREFS_NAME = "VibeHubPrefs";
     public static final String KEY_USER_NAME = "visitor_name";
     public static final String KEY_TABLE_NUM = "table_number";
+    public static final String KEY_SESSION_START_TIME = "visitor_session_start_time";
+    public static final long SESSION_TIMEOUT_MS = 10 * 60 * 1000L; // 10 menit
     private static final String KEY_UPVOTED_SET = "upvoted_firebase_keys";
 
     private DatabaseHelper db;
@@ -64,6 +66,7 @@ public class PengunjungActivity extends AppCompatActivity {
     private ValueEventListener catalogListener;
     private ValueEventListener requestStatusListener;
     private SharedPreferences prefs;
+    private boolean isSessionRedirecting = false;
 
     // Header
     private ImageButton btnBackRole;
@@ -113,6 +116,10 @@ public class PengunjungActivity extends AppCompatActivity {
     private final Runnable playbackTicker = new Runnable() {
         @Override
         public void run() {
+            if (isSessionExpired()) {
+                handleSessionExpired();
+                return;
+            }
             if (currentPlaying != null && currentPlaying.getDurationSeconds() > 0) {
                 elapsedSeconds++;
                 if (elapsedSeconds >= currentPlaying.getDurationSeconds()) {
@@ -145,6 +152,10 @@ public class PengunjungActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (isSessionExpired()) {
+            handleSessionExpired();
+            return;
+        }
         loadSessionData();
     }
 
@@ -417,12 +428,37 @@ public class PengunjungActivity extends AppCompatActivity {
                 .setTitle("Keluar dari " + table + "?")
                 .setMessage("Sesi meja kamu akan diakhiri dan kamu bisa check-in ulang nanti.")
                 .setPositiveButton("Keluar", (dialog, which) -> {
-                    prefs.edit().putBoolean(VisitorCheckInActivity.KEY_VISITOR_CHECKED_IN, false).apply();
+                    prefs.edit()
+                            .putBoolean(VisitorCheckInActivity.KEY_VISITOR_CHECKED_IN, false)
+                            .remove(KEY_SESSION_START_TIME)
+                            .apply();
                     Toast.makeText(this, "Checkout meja berhasil", Toast.LENGTH_SHORT).show();
                     finish();
                 })
                 .setNegativeButton("Batal", null)
                 .show();
+    }
+
+    private boolean isSessionExpired() {
+        boolean isCheckedIn = prefs.getBoolean(VisitorCheckInActivity.KEY_VISITOR_CHECKED_IN, false);
+        long sessionStart = prefs.getLong(KEY_SESSION_START_TIME, 0L);
+        if (!isCheckedIn || sessionStart <= 0L) return true;
+        return (System.currentTimeMillis() - sessionStart) >= SESSION_TIMEOUT_MS;
+    }
+
+    private void handleSessionExpired() {
+        if (isSessionRedirecting) return;
+        isSessionRedirecting = true;
+        playbackHandler.removeCallbacks(playbackTicker);
+        prefs.edit()
+                .putBoolean(VisitorCheckInActivity.KEY_VISITOR_CHECKED_IN, false)
+                .remove(KEY_SESSION_START_TIME)
+                .apply();
+        Toast.makeText(this, "Sesi meja telah berakhir. Silakan scan ulang QR meja.", Toast.LENGTH_LONG).show();
+        Intent intent = new Intent(this, VisitorCheckInActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+        finish();
     }
 
     private void loadSessionData() {
@@ -436,7 +472,10 @@ public class PengunjungActivity extends AppCompatActivity {
     private void refreshNowPlaying() {
         if (currentPlaying != null) {
             tvNpTitle.setText(currentPlaying.getSongTitle());
-            tvNpArtist.setText(currentPlaying.getArtist() + " • " + currentPlaying.getTableNumber());
+            String sourceLabel = "Playlist Kafe".equals(currentPlaying.getTableNumber())
+                    ? "Auto-DJ Kafe"
+                    : currentPlaying.getTableNumber();
+            tvNpArtist.setText(currentPlaying.getArtist() + " • " + sourceLabel);
             tvNpDuration.setText(currentPlaying.getFormattedDuration());
             String coverUrl = currentPlaying.getCoverUrl();
             if (coverUrl != null && !coverUrl.trim().isEmpty()) {

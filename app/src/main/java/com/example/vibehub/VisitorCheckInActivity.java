@@ -208,6 +208,7 @@ public class VisitorCheckInActivity extends AppCompatActivity {
                 .putString(PengunjungActivity.KEY_USER_NAME, autoName)
                 .putString(PengunjungActivity.KEY_TABLE_NUM, finalTable)
                 .putBoolean(KEY_VISITOR_CHECKED_IN, true)
+                .putLong(PengunjungActivity.KEY_SESSION_START_TIME, System.currentTimeMillis())
                 .apply();
 
         Toast.makeText(this, "Check-In " + finalTable + " berhasil!", Toast.LENGTH_SHORT).show();
