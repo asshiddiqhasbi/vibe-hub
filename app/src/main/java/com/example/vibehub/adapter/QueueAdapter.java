@@ -1,6 +1,7 @@
 package com.example.vibehub.adapter;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,13 +13,15 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.vibehub.R;
 import com.example.vibehub.model.QueueRequestModel;
+import com.google.android.material.card.MaterialCardView;
 
 import java.util.List;
 
 /**
- * Adapter RecyclerView untuk daftar Antrean Live dengan tata letak flat minimalis.
+ * Adapter RecyclerView untuk daftar Antrean Live dengan tata letak visual cover art.
  */
 public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHolder> {
 
@@ -26,6 +29,10 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
         void onUpvoteClick(QueueRequestModel item, int position);
         void onItemClick(QueueRequestModel item);
     }
+
+    private static final String[] PALETTE_COLORS = new String[]{
+            "#1DB954", "#06B6D4", "#8B5CF6", "#F59E0B", "#EC4899", "#2563EB"
+    };
 
     private final Context context;
     private final List<QueueRequestModel> queueList;
@@ -58,6 +65,27 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
         }
         holder.tvQueueArtist.setText(meta);
 
+        // Bind Cover Art / Initial Fallback
+        if (item.getCoverUrl() != null && !item.getCoverUrl().trim().isEmpty()) {
+            holder.ivQueueCover.setVisibility(View.VISIBLE);
+            holder.tvQueueInitial.setVisibility(View.GONE);
+            Glide.with(context)
+                    .load(item.getCoverUrl())
+                    .centerCrop()
+                    .into(holder.ivQueueCover);
+        } else {
+            holder.ivQueueCover.setVisibility(View.GONE);
+            holder.tvQueueInitial.setVisibility(View.VISIBLE);
+            String initial = (item.getSongTitle() != null && !item.getSongTitle().isEmpty())
+                    ? item.getSongTitle().substring(0, 1).toUpperCase()
+                    : "♪";
+            holder.tvQueueInitial.setText(initial);
+            String hexColor = PALETTE_COLORS[Math.abs(item.getSongTitle() != null ? item.getSongTitle().hashCode() : position) % PALETTE_COLORS.length];
+            try {
+                holder.cardQueueCover.setCardBackgroundColor(Color.parseColor(hexColor));
+            } catch (Exception ignored) {}
+        }
+
         if (rank == 1) {
             holder.tvUpNextBadge.setVisibility(View.VISIBLE);
             holder.tvRankNumber.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_green));
@@ -85,6 +113,9 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
         }
 
         holder.btnUpvote.setOnClickListener(v -> {
+            v.animate().scaleX(1.18f).scaleY(1.18f).setDuration(100).withEndAction(() ->
+                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(100).start()
+            ).start();
             if (listener != null) {
                 listener.onUpvoteClick(item, holder.getAdapterPosition());
             }
@@ -103,12 +134,16 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
     }
 
     static class QueueViewHolder extends RecyclerView.ViewHolder {
+        MaterialCardView cardQueueCover;
+        ImageView ivQueueCover, ivUpvoteIcon;
+        TextView tvQueueInitial, tvRankNumber, tvQueueSongTitle, tvUpNextBadge, tvQueueArtist, tvQueueNotes, tvVoteCount;
         LinearLayout btnUpvote;
-        TextView tvRankNumber, tvQueueSongTitle, tvUpNextBadge, tvQueueArtist, tvQueueNotes, tvVoteCount;
-        ImageView ivUpvoteIcon;
 
         public QueueViewHolder(@NonNull View itemView) {
             super(itemView);
+            cardQueueCover = itemView.findViewById(R.id.cardQueueCover);
+            ivQueueCover = itemView.findViewById(R.id.ivQueueCover);
+            tvQueueInitial = itemView.findViewById(R.id.tvQueueInitial);
             tvRankNumber = itemView.findViewById(R.id.tvRankNumber);
             tvQueueSongTitle = itemView.findViewById(R.id.tvQueueSongTitle);
             tvUpNextBadge = itemView.findViewById(R.id.tvUpNextBadge);
@@ -120,3 +155,4 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
         }
     }
 }
+

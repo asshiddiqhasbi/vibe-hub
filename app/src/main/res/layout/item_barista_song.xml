@@ -1,108 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingHorizontal="18dp"
-    android:paddingVertical="10dp">
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardBaristaSongAvatar"
-        android:layout_width="50dp"
-        android:layout_height="50dp"
-        app:cardBackgroundColor="@color/vh_surface_alt"
-        app:cardCornerRadius="10dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp">
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <ImageView
-                android:id="@+id/ivBaristaSongCover"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="Cover Album"
-                android:scaleType="centerCrop"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/tvBaristaSongInitial"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:text="♪"
-                android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-        </FrameLayout>
-    </com.google.android.material.card.MaterialCardView>
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginBottom="8dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    app:cardBackgroundColor="@color/vh_surface"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/vh_stroke"
+    app:strokeWidth="1dp">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
-        android:layout_marginEnd="10dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="12dp">
 
-        <TextView
-            android:id="@+id/tvBaristaCatTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Nina"
-            android:textColor="@color/vh_text_primary"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardBaristaSongAvatar"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            app:cardBackgroundColor="@color/vh_surface_alt"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
-        <TextView
-            android:id="@+id/tvBaristaCatArtist"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text=". Feast • Indie • 04:12"
-            android:textColor="@color/vh_text_secondary"
-            android:textSize="12.5sp" />
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
 
-        <TextView
-            android:id="@+id/tvBaristaAudioBadge"
-            android:layout_width="wrap_content"
+                <ImageView
+                    android:id="@+id/ivBaristaSongCover"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Cover Album"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvBaristaSongInitial"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="♪"
+                    android:textColor="#FFFFFF"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:text="MP3 Ready"
-            android:textColor="@color/vh_accent_green"
-            android:textSize="10.5sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvBaristaCatTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Nina"
+                android:textColor="@color/vh_text_primary"
+                android:textSize="15.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvBaristaCatArtist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text=". Feast • Indie • 04:12"
+                android:textColor="@color/vh_text_secondary"
+                android:textSize="12.5sp" />
+
+            <TextView
+                android:id="@+id/tvBaristaAudioBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="MP3 Ready"
+                android:textColor="@color/vh_accent_green"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnBaristaPlaySong"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_pill_green"
+            android:contentDescription="Putar Lagu"
+            android:padding="8dp"
+            android:src="@drawable/ic_play"
+            app:tint="@color/vh_accent_green" />
+
+        <ImageButton
+            android:id="@+id/btnBaristaDeleteSong"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_pill_dark"
+            android:contentDescription="Hapus Lagu"
+            android:padding="8dp"
+            android:src="@drawable/ic_delete"
+            app:tint="@color/vh_danger" />
+
     </LinearLayout>
-
-    <ImageButton
-        android:id="@+id/btnBaristaPlaySong"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginEnd="4dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Putar Lagu"
-        android:padding="7dp"
-        android:src="@drawable/ic_play"
-        app:tint="@color/vh_accent_green" />
-
-    <ImageButton
-        android:id="@+id/btnBaristaDeleteSong"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Hapus Lagu"
-        android:padding="8dp"
-        android:src="@drawable/ic_delete"
-        app:tint="@color/vh_danger" />
-
-</LinearLayout>
+</com.google.android.material.card.MaterialCardView>

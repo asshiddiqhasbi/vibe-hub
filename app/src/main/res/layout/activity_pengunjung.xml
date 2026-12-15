@@ -359,6 +359,7 @@
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:clipToPadding="false"
+                android:layoutAnimation="@anim/layout_fall"
                 android:paddingBottom="76dp" />
 
             <TextView
@@ -489,6 +490,7 @@
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:clipToPadding="false"
+                android:layoutAnimation="@anim/layout_fall"
                 android:paddingBottom="76dp" />
         </LinearLayout>
 
@@ -644,6 +646,7 @@
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:clipToPadding="false"
+                android:layoutAnimation="@anim/layout_fall"
                 android:paddingBottom="76dp" />
 
             <TextView

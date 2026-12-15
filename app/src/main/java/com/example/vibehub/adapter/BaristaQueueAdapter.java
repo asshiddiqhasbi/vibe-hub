@@ -1,17 +1,21 @@
 package com.example.vibehub.adapter;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.vibehub.R;
 import com.example.vibehub.model.QueueRequestModel;
+import com.google.android.material.card.MaterialCardView;
 
 import java.util.List;
 
@@ -24,6 +28,10 @@ public class BaristaQueueAdapter extends RecyclerView.Adapter<BaristaQueueAdapte
         void onPlayNowClick(QueueRequestModel item);
         void onSkipClick(QueueRequestModel item);
     }
+
+    private static final String[] PALETTE_COLORS = new String[]{
+            "#1DB954", "#06B6D4", "#8B5CF6", "#F59E0B", "#EC4899", "#2563EB"
+    };
 
     private final Context context;
     private final List<QueueRequestModel> queueList;
@@ -49,6 +57,27 @@ public class BaristaQueueAdapter extends RecyclerView.Adapter<BaristaQueueAdapte
         holder.tvBaristaSongTitle.setText(item.getSongTitle());
         holder.tvBaristaArtist.setText(item.getArtist() + " • " + item.getTableNumber() + " • ▲ " + item.getVotes());
 
+        // Bind Cover Art / Initial Fallback
+        if (item.getCoverUrl() != null && !item.getCoverUrl().trim().isEmpty()) {
+            holder.ivBaristaCover.setVisibility(View.VISIBLE);
+            holder.tvBaristaInitial.setVisibility(View.GONE);
+            Glide.with(context)
+                    .load(item.getCoverUrl())
+                    .centerCrop()
+                    .into(holder.ivBaristaCover);
+        } else {
+            holder.ivBaristaCover.setVisibility(View.GONE);
+            holder.tvBaristaInitial.setVisibility(View.VISIBLE);
+            String initial = (item.getSongTitle() != null && !item.getSongTitle().isEmpty())
+                    ? item.getSongTitle().substring(0, 1).toUpperCase()
+                    : "♪";
+            holder.tvBaristaInitial.setText(initial);
+            String hexColor = PALETTE_COLORS[Math.abs(item.getSongTitle() != null ? item.getSongTitle().hashCode() : position) % PALETTE_COLORS.length];
+            try {
+                holder.cardBaristaCover.setCardBackgroundColor(Color.parseColor(hexColor));
+            } catch (Exception ignored) {}
+        }
+
         if (item.getNotes() != null && !item.getNotes().trim().isEmpty()) {
             holder.tvBaristaNotes.setVisibility(View.VISIBLE);
             holder.tvBaristaNotes.setText(item.getNotes().trim());
@@ -71,11 +100,16 @@ public class BaristaQueueAdapter extends RecyclerView.Adapter<BaristaQueueAdapte
     }
 
     static class BaristaViewHolder extends RecyclerView.ViewHolder {
-        TextView tvBaristaRank, tvBaristaSongTitle, tvBaristaArtist, tvBaristaNotes;
+        MaterialCardView cardBaristaCover;
+        ImageView ivBaristaCover;
+        TextView tvBaristaInitial, tvBaristaRank, tvBaristaSongTitle, tvBaristaArtist, tvBaristaNotes;
         ImageButton btnBaristaPlayNow, btnBaristaSkip;
 
         public BaristaViewHolder(@NonNull View itemView) {
             super(itemView);
+            cardBaristaCover = itemView.findViewById(R.id.cardBaristaCover);
+            ivBaristaCover = itemView.findViewById(R.id.ivBaristaCover);
+            tvBaristaInitial = itemView.findViewById(R.id.tvBaristaInitial);
             tvBaristaRank = itemView.findViewById(R.id.tvBaristaRank);
             tvBaristaSongTitle = itemView.findViewById(R.id.tvBaristaSongTitle);
             tvBaristaArtist = itemView.findViewById(R.id.tvBaristaArtist);
@@ -85,3 +119,4 @@ public class BaristaQueueAdapter extends RecyclerView.Adapter<BaristaQueueAdapte
         }
     }
 }
+
