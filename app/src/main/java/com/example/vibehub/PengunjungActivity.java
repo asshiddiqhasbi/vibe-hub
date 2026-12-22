@@ -36,6 +36,7 @@ import com.example.vibehub.adapter.QueueAdapter;
 import com.example.vibehub.adapter.SongCatalogAdapter;
 import com.example.vibehub.database.DatabaseHelper;
 import com.example.vibehub.database.FirebaseRepository;
+import com.example.vibehub.database.YouTubeSearchHelper;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -99,6 +100,7 @@ public class PengunjungActivity extends AppCompatActivity {
 
     // Tab 2: Catalog
     private EditText etSearchCatalog;
+    private ProgressBar progressSearchYouTube;
     private ChipGroup chipGroupGenre;
     private RecyclerView rvCatalog;
     private SongCatalogAdapter catalogAdapter;
@@ -291,6 +293,7 @@ public class PengunjungActivity extends AppCompatActivity {
         tvEmptyQueue = findViewById(R.id.tvEmptyQueue);
 
         etSearchCatalog = findViewById(R.id.etSearchCatalog);
+        progressSearchYouTube = findViewById(R.id.progressSearchYouTube);
         chipGroupGenre = findViewById(R.id.chipGroupGenre);
         rvCatalog = findViewById(R.id.rvCatalog);
 
@@ -324,15 +327,7 @@ public class PengunjungActivity extends AppCompatActivity {
         rvQueue.setAdapter(queueAdapter);
 
         rvCatalog.setLayoutManager(new LinearLayoutManager(this));
-        catalogAdapter = new SongCatalogAdapter(this, displayedSongsList, song -> {
-            if (!isAcceptingRequests) {
-                Toast.makeText(this, "Request lagu sedang ditutup sementara oleh Barista", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            Intent intent = new Intent(PengunjungActivity.this, FormRequestActivity.class);
-            intent.putExtra("selected_song", song);
-            startActivity(intent);
-        });
+        catalogAdapter = new SongCatalogAdapter(this, displayedSongsList, this::openFormRequestForSong);
         rvCatalog.setAdapter(catalogAdapter);
 
         rvHistory.setLayoutManager(new LinearLayoutManager(this));
@@ -365,6 +360,16 @@ public class PengunjungActivity extends AppCompatActivity {
             }
         });
         rvHistory.setAdapter(historyAdapter);
+    }
+
+    private void openFormRequestForSong(SongModel song) {
+        if (!isAcceptingRequests) {
+            Toast.makeText(this, "Request lagu sedang ditutup sementara oleh Barista", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(PengunjungActivity.this, FormRequestActivity.class);
+        intent.putExtra("selected_song", song);
+        startActivity(intent);
     }
 
     private void setupListeners() {
@@ -566,9 +571,14 @@ public class PengunjungActivity extends AppCompatActivity {
         filterCatalog();
     }
 
+    private final Handler ytSearchHandler = new Handler(Looper.getMainLooper());
+    private Runnable ytSearchRunnable;
+    private int ytSearchGeneration = 0;
+
     private void filterCatalog() {
         displayedSongsList.clear();
-        String q = etSearchCatalog.getText().toString().trim().toLowerCase(Locale.getDefault());
+        String rawQuery = etSearchCatalog.getText().toString().trim();
+        String q = rawQuery.toLowerCase(Locale.getDefault());
         for (SongModel song : allSongsList) {
             boolean matchesGenre = selectedGenre.equals("Semua") || song.getGenre().equalsIgnoreCase(selectedGenre);
             boolean matchesQuery = q.isEmpty()
@@ -579,6 +589,56 @@ public class PengunjungActivity extends AppCompatActivity {
             }
         }
         catalogAdapter.notifyDataSetChanged();
+
+        if (ytSearchRunnable != null) {
+            ytSearchHandler.removeCallbacks(ytSearchRunnable);
+        }
+        final int currentGen = ++ytSearchGeneration;
+
+        if (rawQuery.length() >= 2) {
+            if (progressSearchYouTube != null) {
+                progressSearchYouTube.setVisibility(View.VISIBLE);
+            }
+            ytSearchRunnable = () -> YouTubeSearchHelper.searchYouTubeTracks(rawQuery, new YouTubeSearchHelper.YouTubeSearchCallback() {
+                @Override
+                public void onSuccess(List<SongModel> ytSongs) {
+                    if (currentGen != ytSearchGeneration) return;
+                    if (progressSearchYouTube != null) {
+                        progressSearchYouTube.setVisibility(View.GONE);
+                    }
+                    if (ytSongs != null && !ytSongs.isEmpty()) {
+                        for (SongModel ytSong : ytSongs) {
+                            boolean exists = false;
+                            for (SongModel s : displayedSongsList) {
+                                boolean sameId = ytSong.getYoutubeVideoId() != null
+                                        && ytSong.getYoutubeVideoId().equals(s.getYoutubeVideoId());
+                                boolean sameTitle = s.getTitle() != null
+                                        && s.getTitle().equalsIgnoreCase(ytSong.getTitle());
+                                if (sameId || sameTitle) {
+                                    exists = true;
+                                    break;
+                                }
+                            }
+                            if (!exists) {
+                                displayedSongsList.add(ytSong);
+                            }
+                        }
+                        catalogAdapter.notifyDataSetChanged();
+                    }
+                }
+
+                @Override
+                public void onError(String errorMessage) {
+                    if (currentGen != ytSearchGeneration) return;
+                    if (progressSearchYouTube != null) {
+                        progressSearchYouTube.setVisibility(View.GONE);
+                    }
+                }
+            });
+            ytSearchHandler.postDelayed(ytSearchRunnable, 400);
+        } else if (progressSearchYouTube != null) {
+            progressSearchYouTube.setVisibility(View.GONE);
+        }
     }
 
     private void refreshHistoryFromCloud() {

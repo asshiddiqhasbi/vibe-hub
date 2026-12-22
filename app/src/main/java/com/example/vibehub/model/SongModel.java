@@ -16,6 +16,7 @@ public class SongModel implements Serializable {
     private String accentColorHex;
     private String coverUrl;
     private String audioUrl;
+    private String youtubeVideoId;
     private String album;
 
     public SongModel() {
@@ -28,6 +29,25 @@ public class SongModel implements Serializable {
         this.genre = genre;
         this.durationSeconds = durationSeconds;
         this.accentColorHex = accentColorHex;
+    }
+
+    public String getYoutubeVideoId() {
+        return youtubeVideoId;
+    }
+
+    public void setYoutubeVideoId(String youtubeVideoId) {
+        this.youtubeVideoId = youtubeVideoId;
+    }
+
+    public boolean isYouTubeTrack() {
+        return youtubeVideoId != null && !youtubeVideoId.trim().isEmpty();
+    }
+
+    public String getCoverUrl() {
+        if ((coverUrl == null || coverUrl.trim().isEmpty()) && isYouTubeTrack()) {
+            return "https://img.youtube.com/vi/" + youtubeVideoId + "/hqdefault.jpg";
+        }
+        return coverUrl;
     }
 
     public int getId() {
@@ -84,10 +104,6 @@ public class SongModel implements Serializable {
 
     public void setAccentColorHex(String accentColorHex) {
         this.accentColorHex = accentColorHex;
-    }
-
-    public String getCoverUrl() {
-        return coverUrl;
     }
 
     public void setCoverUrl(String coverUrl) {

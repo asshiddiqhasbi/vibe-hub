@@ -15,6 +15,10 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -80,6 +84,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private MaterialCardView cardBaristaVinyl;
     private LinearLayout layoutHostPlayerBg;
     private ImageView ivVinylCover;
+    private WebView webViewYouTube;
     private View viewVinylHole;
     private TextView tvVinylInitial, tvHostTitle, tvHostArtist, tvHostRequester, tvHostElapsed, tvHostDuration;
     private TextView tvHostQueueCount, tvHostEmptyQueue;
@@ -108,6 +113,12 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private int repeatMode = REPEAT_OFF;
     private int catalogAutoIndex = 0;
     private final Random random = new Random();
+
+    // YouTube IFrame Player state
+    private boolean isUsingYouTubePlayer = false;
+    private boolean isYouTubeReady = false;
+    private boolean isYouTubePlaying = false;
+    private String pendingYouTubeVideoId = null;
 
     private ObjectAnimator vinylAnimator;
 
@@ -177,6 +188,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     protected void onDestroy() {
         super.onDestroy();
         if (vinylAnimator != null) vinylAnimator.cancel();
+        if (webViewYouTube != null) {
+            webViewYouTube.loadUrl("about:blank");
+            webViewYouTube.destroy();
+        }
         if (isBound && audioService != null) {
             audioService.removeListener(this);
             unbindService(serviceConnection);
@@ -273,6 +288,8 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         layoutHostPlayerBg = findViewById(R.id.layoutHostPlayerBg);
         cardBaristaVinyl = findViewById(R.id.cardBaristaVinyl);
         ivVinylCover = findViewById(R.id.ivVinylCover);
+        webViewYouTube = findViewById(R.id.webViewYouTube);
+        setupYouTubePlayer();
         viewVinylHole = findViewById(R.id.viewVinylHole);
         tvVinylInitial = findViewById(R.id.tvVinylInitial);
         tvHostTitle = findViewById(R.id.tvHostTitle);
@@ -411,13 +428,17 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 }
                 return;
             }
-            if (isBound && audioService != null) {
+            if (isUsingYouTubePlayer) {
+                toggleYouTubePlayPause();
+            } else if (isBound && audioService != null) {
                 audioService.togglePlayPause();
             }
         });
 
         btnHostRestart.setOnClickListener(v -> {
-            if (isBound && audioService != null) {
+            if (isUsingYouTubePlayer) {
+                seekYouTubeTo(0);
+            } else if (isBound && audioService != null) {
                 audioService.seekToSeconds(0);
             }
         });
@@ -451,7 +472,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         seekBarHost.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (fromUser && isBound && audioService != null) {
+                if (fromUser) {
                     tvHostElapsed.setText(formatTime(progress));
                 }
             }
@@ -461,7 +482,9 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-                if (isBound && audioService != null) {
+                if (isUsingYouTubePlayer) {
+                    seekYouTubeTo(seekBar.getProgress());
+                } else if (isBound && audioService != null) {
                     audioService.seekToSeconds(seekBar.getProgress());
                 }
             }
@@ -564,13 +587,167 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         layoutHostPlayerBg.setBackgroundColor(Color.TRANSPARENT);
     }
 
+    private void setupYouTubePlayer() {
+        if (webViewYouTube == null) return;
+        webViewYouTube.setVisibility(View.INVISIBLE);
+        WebSettings settings = webViewYouTube.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        webViewYouTube.setWebChromeClient(new WebChromeClient());
+        webViewYouTube.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void onReady() {
+                runOnUiThread(() -> {
+                    isYouTubeReady = true;
+                    if (pendingYouTubeVideoId != null && isUsingYouTubePlayer) {
+                        String vid = pendingYouTubeVideoId;
+                        pendingYouTubeVideoId = null;
+                        evalYtJs("loadTrack('" + vid + "');");
+                    }
+                });
+            }
+
+            @JavascriptInterface
+            public void onStateChange(int state) {
+                runOnUiThread(() -> {
+                    if (!isUsingYouTubePlayer) return;
+                    if (state == 1) {
+                        isYouTubePlaying = true;
+                        int dur = currentPlaying != null ? currentPlaying.getDurationSeconds() : 210;
+                        updatePlaybackUI(true, seekBarHost.getProgress(), dur);
+                    } else if (state == 2) {
+                        isYouTubePlaying = false;
+                        int dur = currentPlaying != null ? currentPlaying.getDurationSeconds() : 210;
+                        updatePlaybackUI(false, seekBarHost.getProgress(), dur);
+                    } else if (state == 0) {
+                        isYouTubePlaying = false;
+                        advanceAndPlayNext();
+                    }
+                });
+            }
+
+            @JavascriptInterface
+            public void onProgress(int currentSec, int durationSec) {
+                runOnUiThread(() -> {
+                    if (!isUsingYouTubePlayer) return;
+                    int safeDur = durationSec > 0 ? durationSec
+                            : (currentPlaying != null ? currentPlaying.getDurationSeconds() : 210);
+                    tvHostDuration.setText(formatTime(safeDur));
+                    updatePlaybackUI(isYouTubePlaying, currentSec, safeDur);
+                });
+            }
+
+            @JavascriptInterface
+            public void onError(int code) {
+                runOnUiThread(() -> {
+                    if (!isUsingYouTubePlayer) return;
+                    isYouTubePlaying = false;
+                    Toast.makeText(BaristaActivity.this,
+                            "Video YouTube tidak mendukung embed (kode " + code + "), lanjut lagu berikutnya",
+                            Toast.LENGTH_SHORT).show();
+                    advanceAndPlayNext();
+                });
+            }
+        }, "AndroidYT");
+
+        String html = "<!DOCTYPE html><html><body style='margin:0;background:#000;'>"
+                + "<div id='player'></div>"
+                + "<script src='https://www.youtube.com/iframe_api'></script>"
+                + "<script>"
+                + "var player, timer;"
+                + "function onYouTubeIframeAPIReady() {"
+                + "  player = new YT.Player('player', {"
+                + "    height: '200', width: '200',"
+                + "    playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, origin: 'https://www.youtube.com' },"
+                + "    events: {"
+                + "      onReady: function() { AndroidYT.onReady(); },"
+                + "      onStateChange: function(e) {"
+                + "        AndroidYT.onStateChange(e.data);"
+                + "        if (e.data === 1) startTimer(); else stopTimer();"
+                + "      },"
+                + "      onError: function(e) { AndroidYT.onError(e.data); }"
+                + "    }"
+                + "  });"
+                + "}"
+                + "function startTimer() {"
+                + "  stopTimer();"
+                + "  timer = setInterval(function() {"
+                + "    if (player && player.getCurrentTime) {"
+                + "      AndroidYT.onProgress(Math.floor(player.getCurrentTime() || 0), Math.floor(player.getDuration() || 0));"
+                + "    }"
+                + "  }, 1000);"
+                + "}"
+                + "function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }"
+                + "function loadTrack(id) { if (player && player.loadVideoById) { player.loadVideoById(id); } }"
+                + "function pauseTrack() { if (player && player.pauseVideo) { player.pauseVideo(); } }"
+                + "function playTrack() { if (player && player.playVideo) { player.playVideo(); } }"
+                + "function seekTrack(sec) { if (player && player.seekTo) { player.seekTo(sec, true); } }"
+                + "</script></body></html>";
+
+        webViewYouTube.loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "UTF-8", null);
+    }
+
+    private void evalYtJs(String js) {
+        if (webViewYouTube != null) {
+            webViewYouTube.evaluateJavascript(js, null);
+        }
+    }
+
+    private void toggleYouTubePlayPause() {
+        if (isYouTubePlaying) {
+            evalYtJs("pauseTrack();");
+            isYouTubePlaying = false;
+        } else {
+            evalYtJs("playTrack();");
+            isYouTubePlaying = true;
+        }
+        int dur = currentPlaying != null ? currentPlaying.getDurationSeconds() : 210;
+        updatePlaybackUI(isYouTubePlaying, seekBarHost.getProgress(), dur);
+    }
+
+    private void seekYouTubeTo(int seconds) {
+        evalYtJs("seekTrack(" + seconds + ");");
+        tvHostElapsed.setText(formatTime(seconds));
+        seekBarHost.setProgress(seconds);
+    }
+
+    private void stopYouTubePlayer() {
+        isYouTubePlaying = false;
+        pendingYouTubeVideoId = null;
+        evalYtJs("pauseTrack(); stopTimer();");
+    }
+
     private void startTrackInService(QueueRequestModel track) {
+        boolean hasDirectAudio = track.getAudioUrl() != null
+                && !track.getAudioUrl().trim().isEmpty()
+                && !track.getAudioUrl().contains("youtube.com")
+                && !track.getAudioUrl().contains("youtu.be");
+
+        if (track.isYouTubeTrack() && !hasDirectAudio) {
+            isUsingYouTubePlayer = true;
+            if (isBound && audioService != null && audioService.isPlaying()) {
+                audioService.togglePlayPause();
+            }
+            String vid = track.getYoutubeVideoId();
+            if (isYouTubeReady) {
+                evalYtJs("loadTrack('" + vid + "');");
+            } else {
+                pendingYouTubeVideoId = vid;
+            }
+            updatePlaybackUI(true, 0, track.getDurationSeconds() > 0 ? track.getDurationSeconds() : 210);
+            return;
+        }
+
+        isUsingYouTubePlayer = false;
+        stopYouTubePlayer();
+
         Intent intent = new Intent(this, BaristaAudioService.class);
         intent.setAction(BaristaAudioService.ACTION_PLAY);
         intent.putExtra(BaristaAudioService.EXTRA_TITLE, track.getSongTitle());
         intent.putExtra(BaristaAudioService.EXTRA_ARTIST, track.getArtist());
         intent.putExtra(BaristaAudioService.EXTRA_DURATION, track.getDurationSeconds());
-        if (track.getAudioUrl() != null && !track.getAudioUrl().trim().isEmpty()) {
+        if (hasDirectAudio) {
             intent.putExtra(BaristaAudioService.EXTRA_AUDIO_URL, track.getAudioUrl());
         }
         ContextCompat.startForegroundService(this, intent);
@@ -656,11 +833,17 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
     @Override
     public void onStateChanged(boolean isPlaying, int elapsedSeconds, int durationSeconds) {
-        runOnUiThread(() -> updatePlaybackUI(isPlaying, elapsedSeconds, durationSeconds));
+        runOnUiThread(() -> {
+            if (isUsingYouTubePlayer) return;
+            updatePlaybackUI(isPlaying, elapsedSeconds, durationSeconds);
+        });
     }
 
     @Override
     public void onTrackCompleted() {
-        runOnUiThread(this::advanceAndPlayNext);
+        runOnUiThread(() -> {
+            if (isUsingYouTubePlayer) return;
+            advanceAndPlayNext();
+        });
     }
 }

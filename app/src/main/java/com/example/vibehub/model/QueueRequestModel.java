@@ -21,6 +21,7 @@ public class QueueRequestModel implements Serializable {
     private int durationSeconds;
     private String coverUrl;
     private String audioUrl;
+    private String youtubeVideoId;
     private String requesterName;
     private String tableNumber;
     private String notes;
@@ -68,7 +69,22 @@ public class QueueRequestModel implements Serializable {
         this.firebaseKey = firebaseKey;
     }
 
+    public String getYoutubeVideoId() {
+        return youtubeVideoId;
+    }
+
+    public void setYoutubeVideoId(String youtubeVideoId) {
+        this.youtubeVideoId = youtubeVideoId;
+    }
+
+    public boolean isYouTubeTrack() {
+        return youtubeVideoId != null && !youtubeVideoId.trim().isEmpty();
+    }
+
     public String getCoverUrl() {
+        if ((coverUrl == null || coverUrl.trim().isEmpty()) && isYouTubeTrack()) {
+            return "https://img.youtube.com/vi/" + youtubeVideoId + "/hqdefault.jpg";
+        }
         return coverUrl;
     }
 

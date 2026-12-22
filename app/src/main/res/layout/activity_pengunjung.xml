@@ -402,17 +402,27 @@
 
                 <EditText
                     android:id="@+id/etSearchCatalog"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_marginStart="10dp"
+                    android:layout_weight="1"
                     android:background="@null"
-                    android:hint="Cari judul lagu atau artis..."
+                    android:hint="Cari lagu atau artis di YouTube..."
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:maxLines="1"
                     android:textColor="@color/vh_text_primary"
                     android:textColorHint="@color/vh_text_muted"
                     android:textSize="13.5sp" />
+
+                <ProgressBar
+                    android:id="@+id/progressSearchYouTube"
+                    style="?android:attr/progressBarStyleSmall"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginStart="8dp"
+                    android:indeterminateTint="@color/vh_accent_green"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <!-- Genre Filter Chips -->

@@ -192,6 +192,7 @@ public class FirebaseRepository {
         );
         hostTrack.setCoverUrl(song.getCoverUrl());
         hostTrack.setAudioUrl(song.getAudioUrl());
+        hostTrack.setYoutubeVideoId(song.getYoutubeVideoId());
         hostTrack.setTimestamp(System.currentTimeMillis());
         submitRequest(hostTrack);
     }
@@ -353,17 +354,20 @@ public class FirebaseRepository {
                 {6, "Confidence", "Justin Bieber, Chance The Rapper", "Chill / R&B", 248, "#2563EB",
                         "https://res.cloudinary.com/ouo0hwmp/image/upload/v1794361992/uhjyn4ehpbqnwelbkjab.jpg",
                         "https://res.cloudinary.com/ouo0hwmp/video/upload/v1794361981/d3dtbcuyzvidcdzysrlv.mp4"},
-                {7, "Hati-Hati di Jalan", "Tulus", "Indo Pop", 242, "#1DB954", "", ""},
-                {8, "Evaluasi", "Hindia", "Indie", 191, "#06B6D4", "", ""},
-                {9, "Satu Bulan", "Bernadya", "Indo Pop", 200, "#8B5CF6", "", ""},
-                {10, "Dan...", "Sheila On 7", "Akustik", 286, "#F59E0B", "", ""},
-                {11, "Zona Nyaman", "Fourtwnty", "Akustik", 254, "#22C55E", "", ""},
-                {12, "Yellow", "Coldplay", "Akustik", 267, "#EAB308", "", ""}
+                {7, "Hati-Hati di Jalan", "Tulus", "Indo Pop", 242, "#1DB954", "", "", "A73_69M09mU"},
+                {8, "Evaluasi", "Hindia", "Indie", 191, "#06B6D4", "", "", "8X6Jp0cM008"},
+                {9, "Satu Bulan", "Bernadya", "Indo Pop", 200, "#8B5CF6", "", "", "kL-zNq0Y_qI"},
+                {10, "Dan...", "Sheila On 7", "Akustik", 286, "#F59E0B", "", "", "MvH0fRInWkI"},
+                {11, "Zona Nyaman", "Fourtwnty", "Akustik", 254, "#22C55E", "", "", "w6KlhH9kZ38"},
+                {12, "Yellow", "Coldplay", "Akustik", 267, "#EAB308", "", "", "yKNxeF4KMsY"}
         };
         for (Object[] d : defaults) {
             SongModel s = new SongModel((int) d[0], (String) d[1], (String) d[2], (String) d[3], (int) d[4], (String) d[5]);
             s.setCoverUrl((String) d[6]);
             s.setAudioUrl((String) d[7]);
+            if (d.length > 8 && d[8] != null && !((String) d[8]).isEmpty()) {
+                s.setYoutubeVideoId((String) d[8]);
+            }
             addSongToCatalog(s);
         }
     }

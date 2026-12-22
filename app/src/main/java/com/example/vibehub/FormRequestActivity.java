@@ -20,6 +20,7 @@ import com.google.android.material.button.MaterialButton;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 public class FormRequestActivity extends AppCompatActivity {
@@ -33,6 +34,7 @@ public class FormRequestActivity extends AppCompatActivity {
     private Spinner spinnerSongs;
     private EditText etFormName, etFormTable, etFormNotes;
     private MaterialButton btnSubmitRequest;
+    private ArrayAdapter<SongModel> spinnerAdapter;
 
     private ArrayList<SongModel> songsList = new ArrayList<>();
     private QueueRequestModel editRequestItem = null;
@@ -64,21 +66,21 @@ public class FormRequestActivity extends AppCompatActivity {
 
     private void loadSongsSpinner() {
         songsList = db.getAllSongs();
-        ArrayAdapter<SongModel> adapter = new ArrayAdapter<>(
+        spinnerAdapter = new ArrayAdapter<>(
                 this,
                 android.R.layout.simple_spinner_dropdown_item,
                 songsList
         );
-        spinnerSongs.setAdapter(adapter);
+        spinnerSongs.setAdapter(spinnerAdapter);
 
         firebaseRepo.listenToCatalog(new FirebaseRepository.CatalogListener() {
             @Override
-            public void onCatalogUpdated(java.util.List<SongModel> songs) {
+            public void onCatalogUpdated(List<SongModel> songs) {
                 if (songs != null && !songs.isEmpty()) {
                     songsList.clear();
                     songsList.addAll(songs);
                     runOnUiThread(() -> {
-                        adapter.notifyDataSetChanged();
+                        if (spinnerAdapter != null) spinnerAdapter.notifyDataSetChanged();
                         selectPreselectedSongIfAny();
                     });
                 }
@@ -101,12 +103,25 @@ public class FormRequestActivity extends AppCompatActivity {
         } else if (getIntent().hasExtra("selected_song")) {
             SongModel preselected = (SongModel) getIntent().getSerializableExtra("selected_song");
             if (preselected != null) {
+                int matchIdx = -1;
                 for (int i = 0; i < songsList.size(); i++) {
-                    if (songsList.get(i).getId() == preselected.getId()
-                            || songsList.get(i).getTitle().equalsIgnoreCase(preselected.getTitle())) {
-                        spinnerSongs.setSelection(i);
+                    SongModel item = songsList.get(i);
+                    boolean sameYt = preselected.isYouTubeTrack()
+                            && preselected.getYoutubeVideoId().equals(item.getYoutubeVideoId());
+                    boolean sameId = !preselected.isYouTubeTrack() && item.getId() == preselected.getId();
+                    boolean sameTitle = item.getTitle() != null
+                            && item.getTitle().equalsIgnoreCase(preselected.getTitle());
+                    if (sameYt || sameId || sameTitle) {
+                        matchIdx = i;
                         break;
                     }
+                }
+                if (matchIdx == -1) {
+                    songsList.add(0, preselected);
+                    if (spinnerAdapter != null) spinnerAdapter.notifyDataSetChanged();
+                    spinnerSongs.setSelection(0);
+                } else {
+                    spinnerSongs.setSelection(matchIdx);
                 }
             }
         }
@@ -134,18 +149,7 @@ public class FormRequestActivity extends AppCompatActivity {
         } else {
             etFormName.setText(prefs.getString(PengunjungActivity.KEY_USER_NAME, "Hasbi"));
             etFormTable.setText(prefs.getString(PengunjungActivity.KEY_TABLE_NUM, "Meja 04"));
-
-            if (getIntent().hasExtra("selected_song")) {
-                SongModel preselected = (SongModel) getIntent().getSerializableExtra("selected_song");
-                if (preselected != null) {
-                    for (int i = 0; i < songsList.size(); i++) {
-                        if (songsList.get(i).getId() == preselected.getId()) {
-                            spinnerSongs.setSelection(i);
-                            break;
-                        }
-                    }
-                }
-            }
+            selectPreselectedSongIfAny();
         }
     }
 
@@ -202,6 +206,7 @@ public class FormRequestActivity extends AppCompatActivity {
                 );
                 newReq.setCoverUrl(selectedSong.getCoverUrl());
                 newReq.setAudioUrl(selectedSong.getAudioUrl());
+                newReq.setYoutubeVideoId(selectedSong.getYoutubeVideoId());
                 newReq.setTimestamp(System.currentTimeMillis());
                 firebaseRepo.submitRequest(newReq);
                 Toast.makeText(this, "Lagu berhasil dikirim ke antrean kafe!", Toast.LENGTH_SHORT).show();
