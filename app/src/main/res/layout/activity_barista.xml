@@ -6,6 +6,18 @@
     android:background="@color/vh_bg"
     android:fitsSystemWindows="true">
 
+    <!-- Hidden-in-plain-sight YouTube IFrame WebView (visible to Chromium for autoplay, non-interactive) -->
+    <WebView
+        android:id="@+id/webViewYouTube"
+        android:layout_width="220dp"
+        android:layout_height="220dp"
+        android:alpha="0.01"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="visible"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <!-- Top App Header -->
     <LinearLayout
         android:id="@+id/headerBarista"
@@ -137,12 +149,6 @@
                         <FrameLayout
                             android:layout_width="match_parent"
                             android:layout_height="match_parent">
-
-                            <WebView
-                                android:id="@+id/webViewYouTube"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:visibility="gone" />
 
                             <ImageView
                                 android:id="@+id/ivVinylCover"
@@ -286,7 +292,7 @@
                             android:background="@drawable/bg_btn_gradient_purple"
                             android:contentDescription="Putar atau Jeda"
                             android:padding="15dp"
-                            android:src="@drawable/ic_pause"
+                            android:src="@drawable/ic_play"
                             app:tint="#FFFFFF" />
 
                         <ImageButton

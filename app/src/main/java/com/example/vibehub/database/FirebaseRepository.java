@@ -3,6 +3,7 @@ package com.example.vibehub.database;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.firebase.database.DataSnapshot;
@@ -51,15 +52,23 @@ public class FirebaseRepository {
         void onStatusChanged(boolean isAcceptingRequests);
     }
 
+    public interface PlaybackStateListener {
+        void onPlaybackStateChanged(@Nullable PlaybackStateModel state);
+    }
+
     private final DatabaseReference queueRef;
     private final DatabaseReference songsRef;
     private final DatabaseReference acceptRequestsRef;
+    private final DatabaseReference playbackStateRef;
+    private final DatabaseReference demoSeededRef;
 
     public FirebaseRepository() {
         FirebaseDatabase instance = FirebaseDatabase.getInstance(DB_URL);
         this.queueRef = instance.getReference(NODE_QUEUE);
         this.songsRef = instance.getReference(NODE_SONGS);
         this.acceptRequestsRef = instance.getReference(NODE_CONFIG).child("is_accepting_requests");
+        this.playbackStateRef = instance.getReference(NODE_CONFIG).child("playback_state");
+        this.demoSeededRef = instance.getReference(NODE_CONFIG).child("demo_queue_seeded");
     }
 
     public ValueEventListener listenToQueue(QueueListener listener) {
@@ -67,7 +76,16 @@ public class FirebaseRepository {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
-                    seedDemoQueue();
+                    demoSeededRef.get().addOnSuccessListener(seedSnap -> {
+                        Boolean seeded = seedSnap.getValue(Boolean.class);
+                        if (seeded == null || !seeded) {
+                            demoSeededRef.setValue(true);
+                            seedDemoQueue();
+                        } else {
+                            listener.onQueueUpdated(null, new ArrayList<>(), new ArrayList<>());
+                        }
+                    }).addOnFailureListener(e ->
+                            listener.onQueueUpdated(null, new ArrayList<>(), new ArrayList<>()));
                     return;
                 }
 
@@ -332,6 +350,40 @@ public class FirebaseRepository {
 
     public void setAcceptingRequests(boolean isOpen) {
         acceptRequestsRef.setValue(isOpen);
+    }
+
+    public void updatePlaybackState(@Nullable String trackKey, boolean playing, int positionSeconds, int durationSeconds) {
+        PlaybackStateModel state = new PlaybackStateModel(
+                trackKey != null ? trackKey : "",
+                playing,
+                Math.max(0, positionSeconds),
+                Math.max(0, durationSeconds),
+                System.currentTimeMillis()
+        );
+        playbackStateRef.setValue(state);
+    }
+
+    public ValueEventListener listenToPlaybackState(PlaybackStateListener listener) {
+        ValueEventListener stateListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                PlaybackStateModel state = snapshot.getValue(PlaybackStateModel.class);
+                listener.onPlaybackStateChanged(state);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                listener.onPlaybackStateChanged(null);
+            }
+        };
+        playbackStateRef.addValueEventListener(stateListener);
+        return stateListener;
+    }
+
+    public void removePlaybackStateListener(ValueEventListener listener) {
+        if (listener != null) {
+            playbackStateRef.removeEventListener(listener);
+        }
     }
 
     private void seedDefaultCatalog() {

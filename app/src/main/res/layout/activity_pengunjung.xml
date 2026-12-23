@@ -6,6 +6,18 @@
     android:background="@color/vh_bg"
     android:fitsSystemWindows="true">
 
+    <!-- Hidden-in-plain-sight YouTube IFrame WebView for synced demo audio -->
+    <WebView
+        android:id="@+id/webViewPengunjungYt"
+        android:layout_width="220dp"
+        android:layout_height="220dp"
+        android:alpha="0.01"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="visible"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <!-- Top App Header -->
     <LinearLayout
         android:id="@+id/headerPengunjung"
@@ -160,23 +172,40 @@
                             app:tint="@color/vh_accent_green" />
 
                         <TextView
+                            android:id="@+id/tvNpStatusLabel"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
-                            android:text="SEDANG DIPUTAR DI SPEAKER KAFE"
-                            android:textColor="@color/vh_accent_green"
+                            android:text="MENUNGGU BARISTA..."
+                            android:textColor="@color/vh_accent_amber"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tvNpAudioToggle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:background="@drawable/bg_pill_green"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_pill_dark"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="3dp"
+                            android:text="Audio: ON"
+                            android:textColor="@color/vh_text_primary"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvNpBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_amber"
                             android:paddingHorizontal="9dp"
                             android:paddingVertical="3dp"
-                            android:text="ON AIR"
-                            android:textColor="@color/vh_accent_green"
+                            android:text="PAUSED"
+                            android:textColor="@color/vh_accent_amber"
                             android:textSize="10sp"
                             android:textStyle="bold" />
                     </LinearLayout>

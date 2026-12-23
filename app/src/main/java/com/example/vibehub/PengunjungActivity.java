@@ -6,12 +6,15 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -23,6 +26,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.palette.graphics.Palette;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -36,7 +40,9 @@ import com.example.vibehub.adapter.QueueAdapter;
 import com.example.vibehub.adapter.SongCatalogAdapter;
 import com.example.vibehub.database.DatabaseHelper;
 import com.example.vibehub.database.FirebaseRepository;
+import com.example.vibehub.database.YouTubePlayerController;
 import com.example.vibehub.database.YouTubeSearchHelper;
+import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -66,6 +72,7 @@ public class PengunjungActivity extends AppCompatActivity {
     private ValueEventListener queueListener;
     private ValueEventListener catalogListener;
     private ValueEventListener requestStatusListener;
+    private ValueEventListener playbackStateListener;
     private SharedPreferences prefs;
     private boolean isSessionRedirecting = false;
 
@@ -83,7 +90,18 @@ public class PengunjungActivity extends AppCompatActivity {
     private LinearLayout layoutNowPlayingBg;
     private ImageView ivNpCover, ivNpPlaceholder;
     private TextView tvNpTitle, tvNpArtist, tvNpElapsed, tvNpDuration, tvQueueCount, tvEmptyQueue;
+    private TextView tvNpStatusLabel, tvNpBadge, tvNpAudioToggle;
     private ProgressBar progressNowPlaying;
+    private WebView webViewPengunjungYt;
+    private YouTubePlayerController pengunjungYtController;
+    private MediaPlayer demoMediaPlayer;
+    private boolean demoMediaPrepared = false;
+    private String loadedDemoAudioUrl = "";
+    private String loadedDemoYtId = "";
+    private int pendingMediaSeekSec = 0;
+    private boolean isHostPlaying = false;
+    private boolean isAudioMuted = false;
+    private PlaybackStateModel lastPlaybackState;
     private EditText etSearchQueue;
     private RecyclerView rvQueue;
     private QueueAdapter queueAdapter;
@@ -122,10 +140,10 @@ public class PengunjungActivity extends AppCompatActivity {
                 handleSessionExpired();
                 return;
             }
-            if (currentPlaying != null && currentPlaying.getDurationSeconds() > 0) {
+            if (currentPlaying != null && isHostPlaying && currentPlaying.getDurationSeconds() > 0) {
                 elapsedSeconds++;
                 if (elapsedSeconds >= currentPlaying.getDurationSeconds()) {
-                    elapsedSeconds = 0;
+                    elapsedSeconds = currentPlaying.getDurationSeconds();
                 }
                 updateNowPlayingProgressUI();
             }
@@ -182,12 +200,22 @@ public class PengunjungActivity extends AppCompatActivity {
             firebaseRepo.removeRequestStatusListener(requestStatusListener);
             requestStatusListener = null;
         }
+        if (playbackStateListener != null) {
+            firebaseRepo.removePlaybackStateListener(playbackStateListener);
+            playbackStateListener = null;
+        }
+        pauseLocalDemoAudio();
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
         playbackHandler.removeCallbacks(playbackTicker);
+        releaseDemoMediaPlayer();
+        if (pengunjungYtController != null) {
+            pengunjungYtController.destroy();
+            pengunjungYtController = null;
+        }
     }
 
     private void attachFirebaseListener() {
@@ -211,6 +239,12 @@ public class PengunjungActivity extends AppCompatActivity {
                 @Override
                 public void onError(String message) {}
             });
+        }
+        if (playbackStateListener == null) {
+            playbackStateListener = firebaseRepo.listenToPlaybackState(state -> runOnUiThread(() -> {
+                lastPlaybackState = state;
+                applySyncedPlaybackState();
+            }));
         }
         if (queueListener != null) return;
         queueListener = firebaseRepo.listenToQueue(new FirebaseRepository.QueueListener() {
@@ -243,6 +277,7 @@ public class PengunjungActivity extends AppCompatActivity {
 
                 runOnUiThread(() -> {
                     refreshNowPlaying();
+                    applySyncedPlaybackState();
                     filterQueue(etSearchQueue.getText().toString());
                     refreshHistoryFromCloud();
                 });
@@ -286,7 +321,19 @@ public class PengunjungActivity extends AppCompatActivity {
         tvNpArtist = findViewById(R.id.tvNpArtist);
         tvNpElapsed = findViewById(R.id.tvNpElapsed);
         tvNpDuration = findViewById(R.id.tvNpDuration);
+        tvNpStatusLabel = findViewById(R.id.tvNpStatusLabel);
+        tvNpBadge = findViewById(R.id.tvNpBadge);
+        tvNpAudioToggle = findViewById(R.id.tvNpAudioToggle);
         progressNowPlaying = findViewById(R.id.progressNowPlaying);
+        webViewPengunjungYt = findViewById(R.id.webViewPengunjungYt);
+        if (webViewPengunjungYt != null) {
+            pengunjungYtController = new YouTubePlayerController(webViewPengunjungYt, new YouTubePlayerController.Listener() {
+                @Override public void onPlayingStateChanged(boolean playing) {}
+                @Override public void onProgress(int currentSec, int durationSec) {}
+                @Override public void onEnded() {}
+                @Override public void onError(int errorCode) {}
+            });
+        }
         etSearchQueue = findViewById(R.id.etSearchQueue);
         tvQueueCount = findViewById(R.id.tvQueueCount);
         rvQueue = findViewById(R.id.rvQueue);
@@ -383,6 +430,22 @@ public class PengunjungActivity extends AppCompatActivity {
 
         btnVisitorLogout.setOnClickListener(v -> confirmCheckout());
         btnCheckoutTab.setOnClickListener(v -> confirmCheckout());
+
+        if (tvNpAudioToggle != null) {
+            tvNpAudioToggle.setOnClickListener(v -> {
+                isAudioMuted = !isAudioMuted;
+                tvNpAudioToggle.setText(isAudioMuted ? "Mute" : "Audio: ON");
+                tvNpAudioToggle.setTextColor(ContextCompat.getColor(
+                        this, isAudioMuted ? R.color.vh_text_muted : R.color.vh_text_primary));
+                if (demoMediaPlayer != null) {
+                    float vol = isAudioMuted ? 0f : 1f;
+                    try { demoMediaPlayer.setVolume(vol, vol); } catch (IllegalStateException ignored) {}
+                }
+                if (pengunjungYtController != null) {
+                    pengunjungYtController.setMuted(isAudioMuted);
+                }
+            });
+        }
 
         bottomNavPengunjung.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
@@ -547,6 +610,175 @@ public class PengunjungActivity extends AppCompatActivity {
         tvNpElapsed.setText(String.format(Locale.getDefault(), "%02d:%02d", mins, secs));
     }
 
+    private void applySyncedPlaybackState() {
+        if (currentPlaying == null) {
+            isHostPlaying = false;
+            elapsedSeconds = 0;
+            updateNowPlayingStatusBadge(false);
+            pauseLocalDemoAudio();
+            return;
+        }
+
+        boolean matchesTrack = lastPlaybackState != null
+                && currentPlaying.getFirebaseKey() != null
+                && currentPlaying.getFirebaseKey().equals(lastPlaybackState.getTrackKey());
+
+        if (matchesTrack) {
+            isHostPlaying = lastPlaybackState.isPlaying();
+            elapsedSeconds = lastPlaybackState.computeCurrentPositionSeconds();
+            if (lastPlaybackState.getDurationSeconds() > 0) {
+                currentPlaying.setDurationSeconds(lastPlaybackState.getDurationSeconds());
+                tvNpDuration.setText(currentPlaying.getFormattedDuration());
+            }
+        } else {
+            isHostPlaying = false;
+            elapsedSeconds = 0;
+        }
+
+        updateNowPlayingStatusBadge(isHostPlaying);
+        updateNowPlayingProgressUI();
+        syncLocalDemoAudio(currentPlaying, isHostPlaying, elapsedSeconds);
+    }
+
+    private void updateNowPlayingStatusBadge(boolean playing) {
+        if (tvNpStatusLabel == null || tvNpBadge == null) return;
+        if (currentPlaying == null) {
+            tvNpStatusLabel.setText("BELUM ADA LAGU DIPUTAR");
+            tvNpStatusLabel.setTextColor(ContextCompat.getColor(this, R.color.vh_text_muted));
+            tvNpBadge.setText("IDLE");
+            tvNpBadge.setBackgroundResource(R.drawable.bg_pill_dark);
+            tvNpBadge.setTextColor(ContextCompat.getColor(this, R.color.vh_text_muted));
+        } else if (playing) {
+            tvNpStatusLabel.setText("SEDANG DIPUTAR DI SPEAKER KAFE");
+            tvNpStatusLabel.setTextColor(ContextCompat.getColor(this, R.color.vh_accent_green));
+            tvNpBadge.setText("ON AIR");
+            tvNpBadge.setBackgroundResource(R.drawable.bg_pill_green);
+            tvNpBadge.setTextColor(ContextCompat.getColor(this, R.color.vh_accent_green));
+        } else {
+            tvNpStatusLabel.setText("DIJEDA OLEH BARISTA");
+            tvNpStatusLabel.setTextColor(ContextCompat.getColor(this, R.color.vh_accent_amber));
+            tvNpBadge.setText("PAUSED");
+            tvNpBadge.setBackgroundResource(R.drawable.bg_pill_amber);
+            tvNpBadge.setTextColor(ContextCompat.getColor(this, R.color.vh_accent_amber));
+        }
+    }
+
+    private void syncLocalDemoAudio(QueueRequestModel track, boolean shouldPlay, int positionSec) {
+        if (!shouldPlay) {
+            pauseLocalDemoAudio();
+            return;
+        }
+
+        boolean hasDirectAudio = track.getAudioUrl() != null
+                && !track.getAudioUrl().trim().isEmpty()
+                && !track.getAudioUrl().contains("youtube.com")
+                && !track.getAudioUrl().contains("youtu.be");
+
+        if (track.isYouTubeTrack() && !hasDirectAudio) {
+            releaseDemoMediaPlayer();
+            if (pengunjungYtController != null) {
+                pengunjungYtController.setMuted(isAudioMuted);
+                String vid = track.getYoutubeVideoId();
+                if (!vid.equals(loadedDemoYtId)) {
+                    loadedDemoYtId = vid;
+                    pengunjungYtController.loadVideo(vid, positionSec, true);
+                } else {
+                    if (!pengunjungYtController.isPlaying()) {
+                        pengunjungYtController.seekTo(positionSec);
+                        pengunjungYtController.play();
+                    }
+                }
+            }
+            return;
+        }
+
+        // Direct audio stream (Cloudinary MP3/MP4)
+        if (pengunjungYtController != null && !loadedDemoYtId.isEmpty()) {
+            pengunjungYtController.stop();
+            loadedDemoYtId = "";
+        }
+
+        if (!hasDirectAudio) {
+            releaseDemoMediaPlayer();
+            return;
+        }
+
+        String url = track.getAudioUrl();
+        if (url.equals(loadedDemoAudioUrl) && demoMediaPlayer != null) {
+            if (demoMediaPrepared) {
+                try {
+                    int currentMs = demoMediaPlayer.getCurrentPosition();
+                    if (Math.abs(currentMs - positionSec * 1000) > 3000) {
+                        demoMediaPlayer.seekTo(positionSec * 1000);
+                    }
+                    float vol = isAudioMuted ? 0f : 1f;
+                    demoMediaPlayer.setVolume(vol, vol);
+                    if (!demoMediaPlayer.isPlaying()) {
+                        demoMediaPlayer.start();
+                    }
+                } catch (IllegalStateException ignored) {}
+            } else {
+                pendingMediaSeekSec = positionSec;
+            }
+            return;
+        }
+
+        releaseDemoMediaPlayer();
+        loadedDemoAudioUrl = url;
+        pendingMediaSeekSec = positionSec;
+        try {
+            demoMediaPlayer = new MediaPlayer();
+            demoMediaPlayer.setAudioAttributes(new AudioAttributes.Builder()
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .build());
+            demoMediaPlayer.setDataSource(url);
+            demoMediaPlayer.setOnPreparedListener(mp -> {
+                demoMediaPrepared = true;
+                float vol = isAudioMuted ? 0f : 1f;
+                mp.setVolume(vol, vol);
+                if (pendingMediaSeekSec > 0) {
+                    mp.seekTo(pendingMediaSeekSec * 1000);
+                }
+                if (isHostPlaying) {
+                    mp.start();
+                }
+            });
+            demoMediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                releaseDemoMediaPlayer();
+                return true;
+            });
+            demoMediaPlayer.prepareAsync();
+        } catch (Exception e) {
+            releaseDemoMediaPlayer();
+        }
+    }
+
+    private void pauseLocalDemoAudio() {
+        if (demoMediaPlayer != null && demoMediaPrepared) {
+            try {
+                if (demoMediaPlayer.isPlaying()) {
+                    demoMediaPlayer.pause();
+                }
+            } catch (IllegalStateException ignored) {}
+        }
+        if (pengunjungYtController != null) {
+            pengunjungYtController.pause();
+        }
+    }
+
+    private void releaseDemoMediaPlayer() {
+        demoMediaPrepared = false;
+        loadedDemoAudioUrl = "";
+        if (demoMediaPlayer != null) {
+            try {
+                if (demoMediaPlayer.isPlaying()) demoMediaPlayer.stop();
+                demoMediaPlayer.release();
+            } catch (Exception ignored) {}
+            demoMediaPlayer = null;
+        }
+    }
+
     private void filterQueue(String query) {
         displayedQueueList.clear();
         String q = query.trim().toLowerCase(Locale.getDefault());
@@ -595,7 +827,7 @@ public class PengunjungActivity extends AppCompatActivity {
         }
         final int currentGen = ++ytSearchGeneration;
 
-        if (rawQuery.length() >= 2) {
+        if (rawQuery.length() >= 2 && selectedGenre.equals("Semua")) {
             if (progressSearchYouTube != null) {
                 progressSearchYouTube.setVisibility(View.VISIBLE);
             }

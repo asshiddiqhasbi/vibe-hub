@@ -15,9 +15,6 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -43,6 +40,7 @@ import com.bumptech.glide.request.transition.Transition;
 import com.example.vibehub.adapter.BaristaCatalogAdapter;
 import com.example.vibehub.adapter.BaristaQueueAdapter;
 import com.example.vibehub.database.FirebaseRepository;
+import com.example.vibehub.database.YouTubePlayerController;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -115,10 +113,12 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private final Random random = new Random();
 
     // YouTube IFrame Player state
+    private YouTubePlayerController youTubeController;
     private boolean isUsingYouTubePlayer = false;
-    private boolean isYouTubeReady = false;
-    private boolean isYouTubePlaying = false;
-    private String pendingYouTubeVideoId = null;
+    private boolean hasUserInitiatedPlayback = false;
+    private boolean lastSyncedPlaying = false;
+    private String lastSyncedTrackKey = "";
+    private long lastHeartbeatSyncMs = 0L;
 
     private ObjectAnimator vinylAnimator;
 
@@ -130,12 +130,13 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             audioService.addListener(BaristaActivity.this);
             isBound = true;
 
-            if (currentPlaying != null && !audioService.isPlaying() && audioService.getElapsedSeconds() == 0) {
-                lastStartedKey = currentPlaying.getFirebaseKey() != null ? currentPlaying.getFirebaseKey() : "";
-                startTrackInService(currentPlaying);
-            } else {
-                updatePlaybackUI(audioService.isPlaying(), audioService.getElapsedSeconds(), audioService.getDurationSeconds());
+            if (audioService.isPlaying()) {
+                hasUserInitiatedPlayback = true;
+                if (currentPlaying != null && currentPlaying.getFirebaseKey() != null) {
+                    lastStartedKey = currentPlaying.getFirebaseKey();
+                }
             }
+            updatePlaybackUI(audioService.isPlaying(), audioService.getElapsedSeconds(), audioService.getDurationSeconds());
         }
 
         @Override
@@ -188,9 +189,9 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     protected void onDestroy() {
         super.onDestroy();
         if (vinylAnimator != null) vinylAnimator.cancel();
-        if (webViewYouTube != null) {
-            webViewYouTube.loadUrl("about:blank");
-            webViewYouTube.destroy();
+        if (youTubeController != null) {
+            youTubeController.destroy();
+            youTubeController = null;
         }
         if (isBound && audioService != null) {
             audioService.removeListener(this);
@@ -259,10 +260,14 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                                 Toast.LENGTH_LONG).show();
                     }
                     if (currentPlaying != null && currentPlaying.getFirebaseKey() != null
-                            && !currentPlaying.getFirebaseKey().equals(lastStartedKey)
-                            && isBound) {
-                        lastStartedKey = currentPlaying.getFirebaseKey();
-                        startTrackInService(currentPlaying);
+                            && !currentPlaying.getFirebaseKey().equals(lastStartedKey)) {
+                        if (hasUserInitiatedPlayback && isBound) {
+                            lastStartedKey = currentPlaying.getFirebaseKey();
+                            startTrackInService(currentPlaying);
+                        } else if (!hasUserInitiatedPlayback) {
+                            // Jangan auto-play saat baru masuk halaman Barista; tampilkan status jeda
+                            updatePlaybackUI(false, 0, currentPlaying.getDurationSeconds());
+                        }
                     }
                 });
             }
@@ -325,6 +330,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         adapter = new BaristaQueueAdapter(this, queueList, new BaristaQueueAdapter.OnBaristaActionListener() {
             @Override
             public void onPlayNowClick(QueueRequestModel item) {
+                hasUserInitiatedPlayback = true;
                 String currentKey = currentPlaying != null ? currentPlaying.getFirebaseKey() : null;
                 firebaseRepo.playSpecificRequestNow(item.getFirebaseKey(), currentKey);
                 Toast.makeText(BaristaActivity.this, "Memutar sekarang: " + item.getSongTitle(), Toast.LENGTH_SHORT).show();
@@ -349,6 +355,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         catalogAdapter = new BaristaCatalogAdapter(this, displayedCatalogSongs, new BaristaCatalogAdapter.OnCatalogActionListener() {
             @Override
             public void onPlaySong(SongModel song) {
+                hasUserInitiatedPlayback = true;
                 playSongFromCatalog(song, "Memutar dari Katalog: ");
                 bottomNavBarista.setSelectedItemId(R.id.nav_barista_player);
             }
@@ -384,6 +391,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                         .setTitle("Keluar Mode Barista?")
                         .setMessage("Anda perlu memasukkan PIN lagi untuk mengakses konsol host.")
                         .setPositiveButton("Keluar", (dialog, which) -> {
+                            stopAllHostPlayback();
                             getSharedPreferences(PengunjungActivity.PREFS_NAME, MODE_PRIVATE)
                                     .edit()
                                     .putBoolean(BaristaLoginActivity.KEY_BARISTA_LOGGED_IN, false)
@@ -418,6 +426,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         });
 
         btnHostPlayPause.setOnClickListener(v -> {
+            hasUserInitiatedPlayback = true;
             if (currentPlaying == null) {
                 if (!queueList.isEmpty()) {
                     advanceAndPlayNext();
@@ -428,10 +437,17 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 }
                 return;
             }
+            String activeKey = currentPlaying.getFirebaseKey() != null ? currentPlaying.getFirebaseKey() : "";
+            if (!activeKey.equals(lastStartedKey)) {
+                lastStartedKey = activeKey;
+                startTrackInService(currentPlaying);
+                return;
+            }
             if (isUsingYouTubePlayer) {
                 toggleYouTubePlayPause();
             } else if (isBound && audioService != null) {
                 audioService.togglePlayPause();
+                syncPlaybackStateToCloud(audioService.isPlaying(), audioService.getElapsedSeconds(), audioService.getDurationSeconds(), true);
             }
         });
 
@@ -440,10 +456,14 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 seekYouTubeTo(0);
             } else if (isBound && audioService != null) {
                 audioService.seekToSeconds(0);
+                syncPlaybackStateToCloud(audioService.isPlaying(), 0, audioService.getDurationSeconds(), true);
             }
         });
 
-        btnHostNext.setOnClickListener(v -> advanceAndPlayNext());
+        btnHostNext.setOnClickListener(v -> {
+            hasUserInitiatedPlayback = true;
+            advanceAndPlayNext();
+        });
 
         btnHostShuffle.setOnClickListener(v -> {
             isShuffle = !isShuffle;
@@ -482,10 +502,12 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
+                int targetSec = seekBar.getProgress();
                 if (isUsingYouTubePlayer) {
-                    seekYouTubeTo(seekBar.getProgress());
+                    seekYouTubeTo(targetSec);
                 } else if (isBound && audioService != null) {
-                    audioService.seekToSeconds(seekBar.getProgress());
+                    audioService.seekToSeconds(targetSec);
+                    syncPlaybackStateToCloud(audioService.isPlaying(), targetSec, audioService.getDurationSeconds(), true);
                 }
             }
         });
@@ -589,133 +611,102 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
     private void setupYouTubePlayer() {
         if (webViewYouTube == null) return;
-        webViewYouTube.setVisibility(View.INVISIBLE);
-        WebSettings settings = webViewYouTube.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        webViewYouTube.setWebChromeClient(new WebChromeClient());
-        webViewYouTube.addJavascriptInterface(new Object() {
-            @JavascriptInterface
-            public void onReady() {
-                runOnUiThread(() -> {
-                    isYouTubeReady = true;
-                    if (pendingYouTubeVideoId != null && isUsingYouTubePlayer) {
-                        String vid = pendingYouTubeVideoId;
-                        pendingYouTubeVideoId = null;
-                        evalYtJs("loadTrack('" + vid + "');");
-                    }
-                });
+        youTubeController = new YouTubePlayerController(webViewYouTube, new YouTubePlayerController.Listener() {
+            @Override
+            public void onPlayingStateChanged(boolean playing) {
+                if (!isUsingYouTubePlayer) return;
+                int dur = currentPlaying != null && currentPlaying.getDurationSeconds() > 0
+                        ? currentPlaying.getDurationSeconds() : 210;
+                int pos = seekBarHost.getProgress();
+                updatePlaybackUI(playing, pos, dur);
+                syncPlaybackStateToCloud(playing, pos, dur, true);
             }
 
-            @JavascriptInterface
-            public void onStateChange(int state) {
-                runOnUiThread(() -> {
-                    if (!isUsingYouTubePlayer) return;
-                    if (state == 1) {
-                        isYouTubePlaying = true;
-                        int dur = currentPlaying != null ? currentPlaying.getDurationSeconds() : 210;
-                        updatePlaybackUI(true, seekBarHost.getProgress(), dur);
-                    } else if (state == 2) {
-                        isYouTubePlaying = false;
-                        int dur = currentPlaying != null ? currentPlaying.getDurationSeconds() : 210;
-                        updatePlaybackUI(false, seekBarHost.getProgress(), dur);
-                    } else if (state == 0) {
-                        isYouTubePlaying = false;
-                        advanceAndPlayNext();
-                    }
-                });
-            }
-
-            @JavascriptInterface
+            @Override
             public void onProgress(int currentSec, int durationSec) {
-                runOnUiThread(() -> {
-                    if (!isUsingYouTubePlayer) return;
-                    int safeDur = durationSec > 0 ? durationSec
-                            : (currentPlaying != null ? currentPlaying.getDurationSeconds() : 210);
-                    tvHostDuration.setText(formatTime(safeDur));
-                    updatePlaybackUI(isYouTubePlaying, currentSec, safeDur);
-                });
+                if (!isUsingYouTubePlayer) return;
+                int safeDur = durationSec > 0 ? durationSec
+                        : (currentPlaying != null && currentPlaying.getDurationSeconds() > 0
+                        ? currentPlaying.getDurationSeconds() : 210);
+                tvHostDuration.setText(formatTime(safeDur));
+                boolean ytPlaying = youTubeController != null && youTubeController.isPlaying();
+                updatePlaybackUI(ytPlaying, currentSec, safeDur);
+                syncPlaybackStateToCloud(ytPlaying, currentSec, safeDur, false);
             }
 
-            @JavascriptInterface
-            public void onError(int code) {
-                runOnUiThread(() -> {
-                    if (!isUsingYouTubePlayer) return;
-                    isYouTubePlaying = false;
-                    Toast.makeText(BaristaActivity.this,
-                            "Video YouTube tidak mendukung embed (kode " + code + "), lanjut lagu berikutnya",
-                            Toast.LENGTH_SHORT).show();
-                    advanceAndPlayNext();
-                });
+            @Override
+            public void onEnded() {
+                if (!isUsingYouTubePlayer) return;
+                advanceAndPlayNext();
             }
-        }, "AndroidYT");
 
-        String html = "<!DOCTYPE html><html><body style='margin:0;background:#000;'>"
-                + "<div id='player'></div>"
-                + "<script src='https://www.youtube.com/iframe_api'></script>"
-                + "<script>"
-                + "var player, timer;"
-                + "function onYouTubeIframeAPIReady() {"
-                + "  player = new YT.Player('player', {"
-                + "    height: '200', width: '200',"
-                + "    playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, origin: 'https://www.youtube.com' },"
-                + "    events: {"
-                + "      onReady: function() { AndroidYT.onReady(); },"
-                + "      onStateChange: function(e) {"
-                + "        AndroidYT.onStateChange(e.data);"
-                + "        if (e.data === 1) startTimer(); else stopTimer();"
-                + "      },"
-                + "      onError: function(e) { AndroidYT.onError(e.data); }"
-                + "    }"
-                + "  });"
-                + "}"
-                + "function startTimer() {"
-                + "  stopTimer();"
-                + "  timer = setInterval(function() {"
-                + "    if (player && player.getCurrentTime) {"
-                + "      AndroidYT.onProgress(Math.floor(player.getCurrentTime() || 0), Math.floor(player.getDuration() || 0));"
-                + "    }"
-                + "  }, 1000);"
-                + "}"
-                + "function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }"
-                + "function loadTrack(id) { if (player && player.loadVideoById) { player.loadVideoById(id); } }"
-                + "function pauseTrack() { if (player && player.pauseVideo) { player.pauseVideo(); } }"
-                + "function playTrack() { if (player && player.playVideo) { player.playVideo(); } }"
-                + "function seekTrack(sec) { if (player && player.seekTo) { player.seekTo(sec, true); } }"
-                + "</script></body></html>";
-
-        webViewYouTube.loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "UTF-8", null);
-    }
-
-    private void evalYtJs(String js) {
-        if (webViewYouTube != null) {
-            webViewYouTube.evaluateJavascript(js, null);
-        }
+            @Override
+            public void onError(int errorCode) {
+                if (!isUsingYouTubePlayer) return;
+                Toast.makeText(BaristaActivity.this,
+                        "Video YouTube tidak mendukung embed (kode " + errorCode + "), lanjut lagu berikutnya",
+                        Toast.LENGTH_SHORT).show();
+                advanceAndPlayNext();
+            }
+        });
     }
 
     private void toggleYouTubePlayPause() {
-        if (isYouTubePlaying) {
-            evalYtJs("pauseTrack();");
-            isYouTubePlaying = false;
+        if (youTubeController == null) return;
+        boolean targetPlaying = !youTubeController.isPlaying();
+        if (targetPlaying) {
+            youTubeController.play();
         } else {
-            evalYtJs("playTrack();");
-            isYouTubePlaying = true;
+            youTubeController.pause();
         }
-        int dur = currentPlaying != null ? currentPlaying.getDurationSeconds() : 210;
-        updatePlaybackUI(isYouTubePlaying, seekBarHost.getProgress(), dur);
+        int dur = currentPlaying != null && currentPlaying.getDurationSeconds() > 0
+                ? currentPlaying.getDurationSeconds() : 210;
+        int pos = seekBarHost.getProgress();
+        updatePlaybackUI(targetPlaying, pos, dur);
+        syncPlaybackStateToCloud(targetPlaying, pos, dur, true);
     }
 
     private void seekYouTubeTo(int seconds) {
-        evalYtJs("seekTrack(" + seconds + ");");
+        if (youTubeController != null) {
+            youTubeController.seekTo(seconds);
+        }
         tvHostElapsed.setText(formatTime(seconds));
         seekBarHost.setProgress(seconds);
+        int dur = currentPlaying != null && currentPlaying.getDurationSeconds() > 0
+                ? currentPlaying.getDurationSeconds() : 210;
+        boolean playing = youTubeController != null && youTubeController.isPlaying();
+        syncPlaybackStateToCloud(playing, seconds, dur, true);
     }
 
     private void stopYouTubePlayer() {
-        isYouTubePlaying = false;
-        pendingYouTubeVideoId = null;
-        evalYtJs("pauseTrack(); stopTimer();");
+        if (youTubeController != null) {
+            youTubeController.stop();
+        }
+    }
+
+    private void stopAllHostPlayback() {
+        hasUserInitiatedPlayback = false;
+        isUsingYouTubePlayer = false;
+        stopYouTubePlayer();
+        Intent stopIntent = new Intent(this, BaristaAudioService.class);
+        stopIntent.setAction(BaristaAudioService.ACTION_STOP);
+        startService(stopIntent);
+        syncPlaybackStateToCloud(false, 0, 0, true);
+    }
+
+    private void syncPlaybackStateToCloud(boolean playing, int positionSec, int durationSec, boolean force) {
+        String trackKey = currentPlaying != null && currentPlaying.getFirebaseKey() != null
+                ? currentPlaying.getFirebaseKey() : "";
+        long now = System.currentTimeMillis();
+        boolean stateChanged = (playing != lastSyncedPlaying) || !trackKey.equals(lastSyncedTrackKey);
+        boolean heartbeatDue = playing && (now - lastHeartbeatSyncMs >= 8000L);
+        if (!force && !stateChanged && !heartbeatDue) {
+            return;
+        }
+        lastSyncedPlaying = playing;
+        lastSyncedTrackKey = trackKey;
+        lastHeartbeatSyncMs = now;
+        firebaseRepo.updatePlaybackState(trackKey, playing, positionSec, durationSec);
     }
 
     private void startTrackInService(QueueRequestModel track) {
@@ -724,18 +715,18 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 && !track.getAudioUrl().contains("youtube.com")
                 && !track.getAudioUrl().contains("youtu.be");
 
+        int safeDur = track.getDurationSeconds() > 0 ? track.getDurationSeconds() : 210;
+
         if (track.isYouTubeTrack() && !hasDirectAudio) {
             isUsingYouTubePlayer = true;
             if (isBound && audioService != null && audioService.isPlaying()) {
                 audioService.togglePlayPause();
             }
-            String vid = track.getYoutubeVideoId();
-            if (isYouTubeReady) {
-                evalYtJs("loadTrack('" + vid + "');");
-            } else {
-                pendingYouTubeVideoId = vid;
+            if (youTubeController != null) {
+                youTubeController.loadVideo(track.getYoutubeVideoId(), 0, true);
             }
-            updatePlaybackUI(true, 0, track.getDurationSeconds() > 0 ? track.getDurationSeconds() : 210);
+            updatePlaybackUI(true, 0, safeDur);
+            syncPlaybackStateToCloud(true, 0, safeDur, true);
             return;
         }
 
@@ -746,17 +737,41 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         intent.setAction(BaristaAudioService.ACTION_PLAY);
         intent.putExtra(BaristaAudioService.EXTRA_TITLE, track.getSongTitle());
         intent.putExtra(BaristaAudioService.EXTRA_ARTIST, track.getArtist());
-        intent.putExtra(BaristaAudioService.EXTRA_DURATION, track.getDurationSeconds());
+        intent.putExtra(BaristaAudioService.EXTRA_DURATION, safeDur);
         if (hasDirectAudio) {
             intent.putExtra(BaristaAudioService.EXTRA_AUDIO_URL, track.getAudioUrl());
         }
         ContextCompat.startForegroundService(this, intent);
+        syncPlaybackStateToCloud(true, 0, safeDur, true);
     }
 
     private void advanceAndPlayNext() {
         if (repeatMode == REPEAT_ONE && currentPlaying != null) {
             startTrackInService(currentPlaying);
             return;
+        }
+        if (repeatMode == REPEAT_ALL && currentPlaying != null && !queueList.isEmpty()) {
+            // Masukkan kembali lagu yang selesai ke akhir antrean agar antrean berulang terus
+            QueueRequestModel requeued = new QueueRequestModel(
+                    currentPlaying.getSongId(),
+                    currentPlaying.getSongTitle(),
+                    currentPlaying.getArtist(),
+                    currentPlaying.getGenre(),
+                    currentPlaying.getDurationSeconds(),
+                    currentPlaying.getRequesterName(),
+                    currentPlaying.getTableNumber(),
+                    currentPlaying.getNotes(),
+                    0,
+                    false,
+                    false,
+                    QueueRequestModel.STATUS_QUEUED,
+                    currentPlaying.getCreatedAt()
+            );
+            requeued.setCoverUrl(currentPlaying.getCoverUrl());
+            requeued.setAudioUrl(currentPlaying.getAudioUrl());
+            requeued.setYoutubeVideoId(currentPlaying.getYoutubeVideoId());
+            requeued.setTimestamp(System.currentTimeMillis());
+            firebaseRepo.submitRequest(requeued);
         }
         if (!queueList.isEmpty()) {
             if (isShuffle && queueList.size() > 1) {
@@ -772,10 +787,15 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 return;
             }
         }
+        if (repeatMode == REPEAT_ALL && currentPlaying != null) {
+            startTrackInService(currentPlaying);
+            return;
+        }
         if (!allCatalogSongs.isEmpty()) {
             playNextFromCatalog("Auto-DJ Kafe: ");
         } else {
             firebaseRepo.advanceNextTrack(currentPlaying, queueList);
+            syncPlaybackStateToCloud(false, 0, 0, true);
             Toast.makeText(this, "Antrean dan katalog lagu kosong", Toast.LENGTH_SHORT).show();
         }
     }
@@ -836,6 +856,9 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         runOnUiThread(() -> {
             if (isUsingYouTubePlayer) return;
             updatePlaybackUI(isPlaying, elapsedSeconds, durationSeconds);
+            if (hasUserInitiatedPlayback) {
+                syncPlaybackStateToCloud(isPlaying, elapsedSeconds, durationSeconds, false);
+            }
         });
     }
 

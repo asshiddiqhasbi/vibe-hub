@@ -10,6 +10,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.vibehub.database.FirebaseRepository;
+import com.example.vibehub.database.YouTubeSearchHelper;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.button.MaterialButton;
 
@@ -81,8 +82,18 @@ public class AddSongActivity extends AppCompatActivity {
 
             int id = (int) (System.currentTimeMillis() % 100000);
             SongModel song = new SongModel(id, title, artist, genre, durationSec, "#8B5CF6");
-            song.setCoverUrl(coverUrl);
-            song.setAudioUrl(audioUrl);
+
+            String ytId = YouTubeSearchHelper.extractVideoIdFromUrl(audioUrl);
+            if (ytId != null && !ytId.isEmpty()) {
+                song.setYoutubeVideoId(ytId);
+                song.setAudioUrl("");
+                song.setCoverUrl(coverUrl.isEmpty()
+                        ? "https://i.ytimg.com/vi/" + ytId + "/hqdefault.jpg"
+                        : coverUrl);
+            } else {
+                song.setCoverUrl(coverUrl);
+                song.setAudioUrl(audioUrl);
+            }
 
             firebaseRepo.addSongToCatalog(song);
             Toast.makeText(this, "Lagu ditambahkan ke katalog kafe!", Toast.LENGTH_SHORT).show();

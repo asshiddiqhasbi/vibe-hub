@@ -16,6 +16,7 @@ import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.button.MaterialButton;
+import com.google.firebase.database.ValueEventListener;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ public class FormRequestActivity extends AppCompatActivity {
 
     private DatabaseHelper db;
     private FirebaseRepository firebaseRepo;
+    private ValueEventListener catalogListener;
     private SharedPreferences prefs;
 
     private ImageButton btnFormBack;
@@ -54,6 +56,15 @@ public class FormRequestActivity extends AppCompatActivity {
         setupListeners();
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (catalogListener != null) {
+            firebaseRepo.removeCatalogListener(catalogListener);
+            catalogListener = null;
+        }
+    }
+
     private void initViews() {
         btnFormBack = findViewById(R.id.btnFormBack);
         tvFormHeaderTitle = findViewById(R.id.tvFormHeaderTitle);
@@ -73,7 +84,7 @@ public class FormRequestActivity extends AppCompatActivity {
         );
         spinnerSongs.setAdapter(spinnerAdapter);
 
-        firebaseRepo.listenToCatalog(new FirebaseRepository.CatalogListener() {
+        catalogListener = firebaseRepo.listenToCatalog(new FirebaseRepository.CatalogListener() {
             @Override
             public void onCatalogUpdated(List<SongModel> songs) {
                 if (songs != null && !songs.isEmpty()) {
