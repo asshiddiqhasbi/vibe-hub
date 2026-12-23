@@ -16,8 +16,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * Pengontrol pemutar YouTube IFrame berbasis WebView yang aman terhadap Error 153 (Referer/Origin)
- * dan mendukung autoplay, cue (tanpa autoplay), seek, serta mute untuk Mode Barista & Pengunjung.
+ * Pengontrol pemutar YouTube berbasis WebView untuk Mode Barista & Pengunjung.
+ * - Mode utama: YouTube IFrame Player API.
+ * - Fallback otomatis: jika video diblokir embed (kode 101 / 150 / 152 / 153),
+ *   otomatis beralih ke halaman m.youtube.com/watch?v=<id> dan mengontrol elemen HTML5 <video>.
  */
 public class YouTubePlayerController {
 
@@ -37,6 +39,11 @@ public class YouTubePlayerController {
     private boolean isMuted = false;
     private boolean isDestroyed = false;
 
+    // Mode fallback halaman watch m.youtube.com saat embed diblokir label/YouTube
+    private boolean isWatchFallbackMode = false;
+    private boolean watchAutoPlay = false;
+    private int watchStartSeconds = 0;
+
     @Nullable
     private String currentVideoId = null;
     @Nullable
@@ -53,11 +60,6 @@ public class YouTubePlayerController {
 
     @SuppressLint("SetJavaScriptEnabled")
     private void setupWebView() {
-        Context ctx = webView.getContext();
-        String origin = "https://" + ctx.getPackageName();
-        String baseUrl = origin + "/";
-
-        // Harus VISIBLE agar Chromium & YouTube IFrame API tidak memblokir pemutaran media
         webView.setVisibility(View.VISIBLE);
         webView.setBackgroundColor(Color.TRANSPARENT);
 
@@ -68,10 +70,31 @@ public class YouTubePlayerController {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
+        settings.setUserAgentString(
+                "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+        );
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (!isDestroyed && isWatchFallbackMode && url != null && url.contains("youtube.com/watch")) {
+                    injectWatchPageBridge(watchStartSeconds, watchAutoPlay, isMuted);
+                }
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new Bridge(), "AndroidYT");
+
+        loadIFramePlayerShell();
+    }
+
+    private void loadIFramePlayerShell() {
+        Context ctx = webView.getContext();
+        String origin = "https://" + ctx.getPackageName();
+        String baseUrl = origin + "/";
+        isWatchFallbackMode = false;
+        isReady = false;
 
         String html = "<!DOCTYPE html><html><head>"
                 + "<meta name='viewport' content='width=device-width, initial-scale=1.0'>"
@@ -137,11 +160,100 @@ public class YouTubePlayerController {
         webView.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null);
     }
 
+    private void switchToWatchFallback(@NonNull String videoId, int startSec, boolean autoPlay) {
+        if (isDestroyed) return;
+        isWatchFallbackMode = true;
+        isReady = false;
+        currentVideoId = videoId;
+        watchStartSeconds = Math.max(0, startSec);
+        watchAutoPlay = autoPlay;
+        String url = "https://m.youtube.com/watch?v=" + videoId + "&t=" + watchStartSeconds + "s";
+        webView.loadUrl(url);
+    }
+
+    private void injectWatchPageBridge(int startSec, boolean shouldPlay, boolean muted) {
+        String js = "(function(){"
+                + "if (window.__vhHooked) return;"
+                + "window.__vhHooked = true;"
+                + "window.__vhDesiredPlay = " + shouldPlay + ";"
+                + "window.__vhMuted = " + muted + ";"
+                + "window.__vhStartSec = " + startSec + ";"
+                + "window.__vhSeekApplied = false;"
+                + "window.__vhEndedFired = false;"
+                + "function getVideo(){ return document.querySelector('video'); }"
+                + "window.__vhPlay = function(){"
+                + "  window.__vhDesiredPlay = true;"
+                + "  var v = getVideo();"
+                + "  if (v) { v.muted = window.__vhMuted; v.play().catch(function(){}); }"
+                + "};"
+                + "window.__vhPause = function(){"
+                + "  window.__vhDesiredPlay = false;"
+                + "  var v = getVideo();"
+                + "  if (v) { v.pause(); }"
+                + "};"
+                + "window.__vhStop = function(){"
+                + "  window.__vhDesiredPlay = false;"
+                + "  var v = getVideo();"
+                + "  if (v) { v.pause(); v.currentTime = 0; }"
+                + "};"
+                + "window.__vhSeek = function(sec){"
+                + "  var v = getVideo();"
+                + "  if (v) { v.currentTime = sec; }"
+                + "};"
+                + "window.__vhSetMute = function(m){"
+                + "  window.__vhMuted = m;"
+                + "  var v = getVideo();"
+                + "  if (v) { v.muted = m; }"
+                + "};"
+                + "var tries = 0;"
+                + "var poll = setInterval(function(){"
+                + "  tries++;"
+                + "  var v = getVideo();"
+                + "  if (!v) { if (tries > 40) clearInterval(poll); return; }"
+                + "  clearInterval(poll);"
+                + "  v.muted = window.__vhMuted;"
+                + "  if (window.__vhStartSec > 0 && !window.__vhSeekApplied) {"
+                + "    window.__vhSeekApplied = true;"
+                + "    try { v.currentTime = window.__vhStartSec; } catch(e) {}"
+                + "  }"
+                + "  v.addEventListener('play', function(){ window.__vhEndedFired = false; AndroidYT.onStateChange(1); });"
+                + "  v.addEventListener('pause', function(){ if (!v.ended) AndroidYT.onStateChange(2); });"
+                + "  v.addEventListener('ended', function(){"
+                + "    if (!window.__vhEndedFired) { window.__vhEndedFired = true; AndroidYT.onStateChange(0); }"
+                + "  });"
+                + "  setInterval(function(){"
+                + "    var curV = getVideo();"
+                + "    if (curV && !curV.paused && !curV.ended) {"
+                + "      var dur = isFinite(curV.duration) ? Math.floor(curV.duration) : 0;"
+                + "      AndroidYT.onProgress(Math.floor(curV.currentTime || 0), dur);"
+                + "    }"
+                + "  }, 1000);"
+                + "  if (window.__vhDesiredPlay) {"
+                + "    v.play().catch(function(){"
+                + "      var btn = document.querySelector('.ytp-large-play-button, button[aria-label=\"Play\"]');"
+                + "      if (btn) btn.click();"
+                + "    });"
+                + "  } else {"
+                + "    v.pause();"
+                + "  }"
+                + "}, 350);"
+                + "})();";
+        evalJs(js);
+    }
+
     public void loadVideo(@NonNull String videoId, int startSeconds, boolean autoPlay) {
         if (isDestroyed) return;
         String safeId = sanitizeId(videoId);
         currentVideoId = safeId;
         int safeStart = Math.max(0, startSeconds);
+        pendingStartSeconds = safeStart;
+        pendingAutoPlay = autoPlay;
+
+        if (isWatchFallbackMode) {
+            switchToWatchFallback(safeId, safeStart, autoPlay);
+            return;
+        }
+
         if (isReady) {
             pendingVideoId = null;
             evalJs("loadTrack('" + safeId + "', " + safeStart + ", " + autoPlay + ", " + isMuted + ");");
@@ -150,13 +262,16 @@ public class YouTubePlayerController {
             }
         } else {
             pendingVideoId = safeId;
-            pendingStartSeconds = safeStart;
-            pendingAutoPlay = autoPlay;
         }
     }
 
     public void play() {
         if (isDestroyed) return;
+        if (isWatchFallbackMode) {
+            watchAutoPlay = true;
+            evalJs("if(window.__vhSetMute) window.__vhSetMute(" + isMuted + "); if(window.__vhPlay) window.__vhPlay();");
+            return;
+        }
         if (isReady) {
             evalJs("setMuted(" + isMuted + "); playTrack();");
         } else if (pendingVideoId != null) {
@@ -167,6 +282,11 @@ public class YouTubePlayerController {
     public void pause() {
         if (isDestroyed) return;
         isPlaying = false;
+        if (isWatchFallbackMode) {
+            watchAutoPlay = false;
+            evalJs("if(window.__vhPause) window.__vhPause();");
+            return;
+        }
         if (isReady) {
             evalJs("pauseTrack();");
         } else {
@@ -180,6 +300,11 @@ public class YouTubePlayerController {
         currentVideoId = null;
         pendingVideoId = null;
         pendingAutoPlay = false;
+        watchAutoPlay = false;
+        if (isWatchFallbackMode) {
+            evalJs("if(window.__vhStop) window.__vhStop();");
+            return;
+        }
         if (isReady) {
             evalJs("stopTrack();");
         }
@@ -188,6 +313,11 @@ public class YouTubePlayerController {
     public void seekTo(int seconds) {
         if (isDestroyed) return;
         int safeSec = Math.max(0, seconds);
+        if (isWatchFallbackMode) {
+            watchStartSeconds = safeSec;
+            evalJs("if(window.__vhSeek) window.__vhSeek(" + safeSec + ");");
+            return;
+        }
         if (isReady) {
             evalJs("seekTrack(" + safeSec + ");");
         } else {
@@ -197,7 +327,12 @@ public class YouTubePlayerController {
 
     public void setMuted(boolean muted) {
         this.isMuted = muted;
-        if (isReady && !isDestroyed) {
+        if (isDestroyed) return;
+        if (isWatchFallbackMode) {
+            evalJs("if(window.__vhSetMute) window.__vhSetMute(" + muted + ");");
+            return;
+        }
+        if (isReady) {
             evalJs("setMuted(" + muted + ");");
         }
     }
@@ -235,7 +370,7 @@ public class YouTubePlayerController {
         @JavascriptInterface
         public void onReady() {
             mainHandler.post(() -> {
-                if (isDestroyed) return;
+                if (isDestroyed || isWatchFallbackMode) return;
                 isReady = true;
                 if (pendingVideoId != null) {
                     String vid = pendingVideoId;
@@ -277,6 +412,12 @@ public class YouTubePlayerController {
             mainHandler.post(() -> {
                 if (isDestroyed) return;
                 isPlaying = false;
+                // Jika embed ditolak (kode 101, 150, 152, 153), otomatis beralih ke watch-page fallback
+                boolean isEmbedRestriction = (code == 101 || code == 150 || code == 152 || code == 153);
+                if (isEmbedRestriction && !isWatchFallbackMode && currentVideoId != null && !currentVideoId.isEmpty()) {
+                    switchToWatchFallback(currentVideoId, pendingStartSeconds, true);
+                    return;
+                }
                 listener.onError(code);
             });
         }
