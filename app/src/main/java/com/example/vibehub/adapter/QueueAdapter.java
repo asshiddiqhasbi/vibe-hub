@@ -96,7 +96,7 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
 
         if (item.getNotes() != null && !item.getNotes().trim().isEmpty()) {
             holder.tvQueueNotes.setVisibility(View.VISIBLE);
-            holder.tvQueueNotes.setText(item.getNotes().trim());
+            holder.tvQueueNotes.setText("“" + item.getNotes().trim() + "”");
         } else {
             holder.tvQueueNotes.setVisibility(View.GONE);
         }

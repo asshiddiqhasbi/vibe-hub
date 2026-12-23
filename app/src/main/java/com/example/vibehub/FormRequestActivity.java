@@ -34,9 +34,10 @@ public class FormRequestActivity extends AppCompatActivity {
     private ImageButton btnFormBack;
     private TextView tvFormHeaderTitle;
     private Spinner spinnerSongs;
-    private EditText etFormName, etFormTable, etFormNotes;
+    private EditText etFormName, etFormNotes;
     private MaterialButton btnSubmitRequest;
     private ArrayAdapter<SongModel> spinnerAdapter;
+    private String lockedTableNumber = "Meja 04";
 
     private ArrayList<SongModel> songsList = new ArrayList<>();
     private QueueRequestModel editRequestItem = null;
@@ -70,7 +71,6 @@ public class FormRequestActivity extends AppCompatActivity {
         tvFormHeaderTitle = findViewById(R.id.tvFormHeaderTitle);
         spinnerSongs = findViewById(R.id.spinnerSongs);
         etFormName = findViewById(R.id.etFormName);
-        etFormTable = findViewById(R.id.etFormTable);
         etFormNotes = findViewById(R.id.etFormNotes);
         btnSubmitRequest = findViewById(R.id.btnSubmitRequest);
     }
@@ -79,9 +79,10 @@ public class FormRequestActivity extends AppCompatActivity {
         songsList = db.getAllSongs();
         spinnerAdapter = new ArrayAdapter<>(
                 this,
-                android.R.layout.simple_spinner_dropdown_item,
+                R.layout.item_spinner_dark,
                 songsList
         );
+        spinnerAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown_dark);
         spinnerSongs.setAdapter(spinnerAdapter);
 
         catalogListener = firebaseRepo.listenToCatalog(new FirebaseRepository.CatalogListener() {
@@ -147,7 +148,7 @@ public class FormRequestActivity extends AppCompatActivity {
             tvFormHeaderTitle.setText("Edit Catatan Request");
             btnSubmitRequest.setText("Simpan Perubahan");
             etFormName.setText(editRequestItem.getRequesterName());
-            etFormTable.setText(editRequestItem.getTableNumber());
+            lockedTableNumber = editRequestItem.getTableNumber();
             etFormNotes.setText(editRequestItem.getNotes());
 
             for (int i = 0; i < songsList.size(); i++) {
@@ -159,7 +160,7 @@ public class FormRequestActivity extends AppCompatActivity {
             spinnerSongs.setEnabled(false);
         } else {
             etFormName.setText(prefs.getString(PengunjungActivity.KEY_USER_NAME, "Hasbi"));
-            etFormTable.setText(prefs.getString(PengunjungActivity.KEY_TABLE_NUM, "Meja 04"));
+            lockedTableNumber = prefs.getString(PengunjungActivity.KEY_TABLE_NUM, "Meja 04");
             selectPreselectedSongIfAny();
         }
     }
@@ -169,21 +170,18 @@ public class FormRequestActivity extends AppCompatActivity {
 
         btnSubmitRequest.setOnClickListener(v -> {
             String name = etFormName.getText().toString().trim();
-            String table = etFormTable.getText().toString().trim();
+            String table = (lockedTableNumber != null && !lockedTableNumber.trim().isEmpty())
+                    ? lockedTableNumber.trim()
+                    : prefs.getString(PengunjungActivity.KEY_TABLE_NUM, "Meja 04");
             String notes = etFormNotes.getText().toString().trim();
 
             if (name.isEmpty()) {
                 etFormName.setError("Nama wajib diisi");
                 return;
             }
-            if (table.isEmpty()) {
-                etFormTable.setError("Nomor meja wajib diisi");
-                return;
-            }
 
             prefs.edit()
                     .putString(PengunjungActivity.KEY_USER_NAME, name)
-                    .putString(PengunjungActivity.KEY_TABLE_NUM, table)
                     .apply();
 
             if (editRequestItem != null) {

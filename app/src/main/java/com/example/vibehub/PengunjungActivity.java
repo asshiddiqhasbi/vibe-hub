@@ -75,6 +75,7 @@ public class PengunjungActivity extends AppCompatActivity {
     private ValueEventListener playbackStateListener;
     private SharedPreferences prefs;
     private boolean isSessionRedirecting = false;
+    private boolean keepAudioOnNextStop = false;
 
     // Header
     private ImageButton btnBackRole;
@@ -89,7 +90,7 @@ public class PengunjungActivity extends AppCompatActivity {
     // Tab 1: Queue + Now Playing
     private LinearLayout layoutNowPlayingBg;
     private ImageView ivNpCover, ivNpPlaceholder;
-    private TextView tvNpTitle, tvNpArtist, tvNpElapsed, tvNpDuration, tvQueueCount, tvEmptyQueue;
+    private TextView tvNpTitle, tvNpArtist, tvNpNotes, tvNpElapsed, tvNpDuration, tvQueueCount, tvEmptyQueue;
     private TextView tvNpStatusLabel, tvNpBadge, tvNpAudioToggle;
     private ProgressBar progressNowPlaying;
     private WebView webViewPengunjungYt;
@@ -172,6 +173,7 @@ public class PengunjungActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        keepAudioOnNextStop = false;
         if (isSessionExpired()) {
             handleSessionExpired();
             return;
@@ -204,7 +206,9 @@ public class PengunjungActivity extends AppCompatActivity {
             firebaseRepo.removePlaybackStateListener(playbackStateListener);
             playbackStateListener = null;
         }
-        pauseLocalDemoAudio();
+        if (!keepAudioOnNextStop || isFinishing()) {
+            pauseLocalDemoAudio();
+        }
     }
 
     @Override
@@ -319,6 +323,7 @@ public class PengunjungActivity extends AppCompatActivity {
         ivNpPlaceholder = findViewById(R.id.ivNpPlaceholder);
         tvNpTitle = findViewById(R.id.tvNpTitle);
         tvNpArtist = findViewById(R.id.tvNpArtist);
+        tvNpNotes = findViewById(R.id.tvNpNotes);
         tvNpElapsed = findViewById(R.id.tvNpElapsed);
         tvNpDuration = findViewById(R.id.tvNpDuration);
         tvNpStatusLabel = findViewById(R.id.tvNpStatusLabel);
@@ -366,6 +371,7 @@ public class PengunjungActivity extends AppCompatActivity {
 
             @Override
             public void onItemClick(QueueRequestModel item) {
+                keepAudioOnNextStop = true;
                 Intent intent = new Intent(PengunjungActivity.this, DetailRequestActivity.class);
                 intent.putExtra("request_item", item);
                 startActivity(intent);
@@ -381,6 +387,7 @@ public class PengunjungActivity extends AppCompatActivity {
         historyAdapter = new HistoryAdapter(this, historyList, new HistoryAdapter.OnHistoryActionListener() {
             @Override
             public void onEditClick(QueueRequestModel item) {
+                keepAudioOnNextStop = true;
                 Intent intent = new Intent(PengunjungActivity.this, FormRequestActivity.class);
                 intent.putExtra("edit_request", item);
                 startActivity(intent);
@@ -401,6 +408,7 @@ public class PengunjungActivity extends AppCompatActivity {
 
             @Override
             public void onItemClick(QueueRequestModel item) {
+                keepAudioOnNextStop = true;
                 Intent intent = new Intent(PengunjungActivity.this, DetailRequestActivity.class);
                 intent.putExtra("request_item", item);
                 startActivity(intent);
@@ -414,6 +422,7 @@ public class PengunjungActivity extends AppCompatActivity {
             Toast.makeText(this, "Request lagu sedang ditutup sementara oleh Barista", Toast.LENGTH_SHORT).show();
             return;
         }
+        keepAudioOnNextStop = true;
         Intent intent = new Intent(PengunjungActivity.this, FormRequestActivity.class);
         intent.putExtra("selected_song", song);
         startActivity(intent);
@@ -456,8 +465,10 @@ public class PengunjungActivity extends AppCompatActivity {
             return true;
         });
 
-        fabRequest.setOnClickListener(v ->
-                startActivity(new Intent(PengunjungActivity.this, FormRequestActivity.class)));
+        fabRequest.setOnClickListener(v -> {
+            keepAudioOnNextStop = true;
+            startActivity(new Intent(PengunjungActivity.this, FormRequestActivity.class));
+        });
 
         etSearchQueue.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -545,6 +556,15 @@ public class PengunjungActivity extends AppCompatActivity {
                     : currentPlaying.getTableNumber();
             tvNpArtist.setText(currentPlaying.getArtist() + " • " + sourceLabel);
             tvNpDuration.setText(currentPlaying.getFormattedDuration());
+            if (tvNpNotes != null) {
+                String notes = currentPlaying.getNotes() != null ? currentPlaying.getNotes().trim() : "";
+                if (!notes.isEmpty() && !"Playlist Kafe".equals(currentPlaying.getTableNumber())) {
+                    tvNpNotes.setText("“" + notes + "”");
+                    tvNpNotes.setVisibility(View.VISIBLE);
+                } else {
+                    tvNpNotes.setVisibility(View.GONE);
+                }
+            }
             String coverUrl = currentPlaying.getCoverUrl();
             if (coverUrl != null && !coverUrl.trim().isEmpty()) {
                 ivNpCover.setVisibility(View.VISIBLE);
@@ -564,6 +584,7 @@ public class PengunjungActivity extends AppCompatActivity {
             lastNpCoverUrl = "";
             tvNpTitle.setText("Belum Ada Lagu Diputar");
             tvNpArtist.setText("Menunggu Barista memutar lagu...");
+            if (tvNpNotes != null) tvNpNotes.setVisibility(View.GONE);
             tvNpElapsed.setText("00:00");
             tvNpDuration.setText("00:00");
             ivNpCover.setVisibility(View.GONE);

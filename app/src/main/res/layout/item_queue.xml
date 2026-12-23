@@ -125,12 +125,13 @@
                 android:id="@+id/tvQueueNotes"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="4dp"
                 android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Semangat buat yang lagi nugas!"
-                android:textColor="@color/vh_text_muted"
+                android:maxLines="2"
+                android:text="“Semangat buat yang lagi nugas!”"
+                android:textColor="@color/vh_accent_cyan"
                 android:textSize="11.5sp"
+                android:textStyle="italic"
                 android:visibility="visible" />
         </LinearLayout>
 

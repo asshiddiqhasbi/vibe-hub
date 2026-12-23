@@ -71,10 +71,11 @@
                 <Spinner
                     android:id="@+id/spinnerSongs"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="50dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_input_dark"
-                    android:paddingHorizontal="12dp" />
+                    android:paddingHorizontal="12dp"
+                    android:popupBackground="@color/vh_surface_alt" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -93,28 +94,6 @@
                     android:background="@drawable/bg_input_dark"
                     android:hint="Contoh: Hasbi"
                     android:inputType="textPersonName"
-                    android:paddingHorizontal="14dp"
-                    android:textColor="@color/vh_text_primary"
-                    android:textColorHint="@color/vh_text_muted"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="NOMOR MEJA"
-                    android:textColor="@color/vh_text_muted"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <EditText
-                    android:id="@+id/etFormTable"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/bg_input_dark"
-                    android:hint="Contoh: Meja 04"
-                    android:inputType="text"
                     android:paddingHorizontal="14dp"
                     android:textColor="@color/vh_text_primary"
                     android:textColorHint="@color/vh_text_muted"

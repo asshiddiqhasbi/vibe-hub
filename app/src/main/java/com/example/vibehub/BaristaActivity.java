@@ -85,7 +85,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private ImageView ivVinylCover;
     private WebView webViewYouTube;
     private View viewVinylHole;
-    private TextView tvVinylInitial, tvHostTitle, tvHostArtist, tvHostRequester, tvHostElapsed, tvHostDuration;
+    private TextView tvVinylInitial, tvHostTitle, tvHostArtist, tvHostRequester, tvHostNotes, tvHostElapsed, tvHostDuration;
     private TextView tvHostQueueCount, tvHostEmptyQueue;
     private SeekBar seekBarHost;
     private RecyclerView rvBaristaQueue;
@@ -317,6 +317,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         tvHostTitle = findViewById(R.id.tvHostTitle);
         tvHostArtist = findViewById(R.id.tvHostArtist);
         tvHostRequester = findViewById(R.id.tvHostRequester);
+        tvHostNotes = findViewById(R.id.tvHostNotes);
         seekBarHost = findViewById(R.id.seekBarHost);
         tvHostElapsed = findViewById(R.id.tvHostElapsed);
         tvHostDuration = findViewById(R.id.tvHostDuration);
@@ -554,6 +555,15 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             } else {
                 tvHostRequester.setText("Request " + tableLabel + " • " + currentPlaying.getRequesterName());
             }
+            if (tvHostNotes != null) {
+                String notes = currentPlaying.getNotes() != null ? currentPlaying.getNotes().trim() : "";
+                if (!notes.isEmpty() && !"Playlist Kafe".equals(tableLabel)) {
+                    tvHostNotes.setText("“" + notes + "”");
+                    tvHostNotes.setVisibility(View.VISIBLE);
+                } else {
+                    tvHostNotes.setVisibility(View.GONE);
+                }
+            }
             tvHostDuration.setText(currentPlaying.getFormattedDuration());
             seekBarHost.setMax(currentPlaying.getDurationSeconds());
 
@@ -582,6 +592,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             tvHostTitle.setText("Belum Ada Lagu Aktif");
             tvHostArtist.setText("Tekan Play atau pilih lagu dari Kelola Katalog");
             tvHostRequester.setText("Sound System Idle");
+            if (tvHostNotes != null) tvHostNotes.setVisibility(View.GONE);
             ivVinylCover.setVisibility(View.GONE);
             tvVinylInitial.setVisibility(View.VISIBLE);
             tvVinylInitial.setText("♪");
