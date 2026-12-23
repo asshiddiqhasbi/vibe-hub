@@ -41,6 +41,7 @@ import com.example.vibehub.adapter.BaristaCatalogAdapter;
 import com.example.vibehub.adapter.BaristaQueueAdapter;
 import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.database.YouTubePlayerController;
+import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -116,6 +117,9 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private YouTubePlayerController youTubeController;
     private boolean isUsingYouTubePlayer = false;
     private boolean hasUserInitiatedPlayback = false;
+    private boolean hasCheckedCloudResume = false;
+    private PlaybackStateModel initialCloudPlaybackState = null;
+    private boolean hasRestoredCloudPlayback = false;
     private boolean lastSyncedPlaying = false;
     private String lastSyncedTrackKey = "";
     private long lastHeartbeatSyncMs = 0L;
@@ -132,11 +136,18 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
             if (audioService.isPlaying()) {
                 hasUserInitiatedPlayback = true;
+                hasRestoredCloudPlayback = true;
                 if (currentPlaying != null && currentPlaying.getFirebaseKey() != null) {
                     lastStartedKey = currentPlaying.getFirebaseKey();
                 }
+                updatePlaybackUI(true, audioService.getElapsedSeconds(), audioService.getDurationSeconds());
+            } else if (isUsingYouTubePlayer && youTubeController != null) {
+                int dur = currentPlaying != null && currentPlaying.getDurationSeconds() > 0
+                        ? currentPlaying.getDurationSeconds() : 210;
+                updatePlaybackUI(youTubeController.isPlaying(), seekBarHost.getProgress(), dur);
+            } else {
+                tryRestoreCloudPlayback();
             }
-            updatePlaybackUI(audioService.isPlaying(), audioService.getElapsedSeconds(), audioService.getDurationSeconds());
         }
 
         @Override
@@ -227,6 +238,13 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 public void onError(String message) {}
             });
         }
+        if (!hasCheckedCloudResume) {
+            hasCheckedCloudResume = true;
+            firebaseRepo.fetchPlaybackStateOnce(state -> runOnUiThread(() -> {
+                initialCloudPlaybackState = state;
+                tryRestoreCloudPlayback();
+            }));
+        }
         if (queueListener != null) return;
         queueListener = firebaseRepo.listenToQueue(new FirebaseRepository.QueueListener() {
             @Override
@@ -264,9 +282,8 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                         if (hasUserInitiatedPlayback && isBound) {
                             lastStartedKey = currentPlaying.getFirebaseKey();
                             startTrackInService(currentPlaying);
-                        } else if (!hasUserInitiatedPlayback) {
-                            // Jangan auto-play saat baru masuk halaman Barista; tampilkan status jeda
-                            updatePlaybackUI(false, 0, currentPlaying.getDurationSeconds());
+                        } else if (!hasRestoredCloudPlayback) {
+                            tryRestoreCloudPlayback();
                         }
                     }
                 });
@@ -440,7 +457,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             String activeKey = currentPlaying.getFirebaseKey() != null ? currentPlaying.getFirebaseKey() : "";
             if (!activeKey.equals(lastStartedKey)) {
                 lastStartedKey = activeKey;
-                startTrackInService(currentPlaying);
+                startTrackInService(currentPlaying, seekBarHost.getProgress());
                 return;
             }
             if (isUsingYouTubePlayer) {
@@ -709,13 +726,62 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         firebaseRepo.updatePlaybackState(trackKey, playing, positionSec, durationSec);
     }
 
+    private void tryRestoreCloudPlayback() {
+        if (hasRestoredCloudPlayback || currentPlaying == null) return;
+
+        // Jika AudioService lokal sudah aktif memutar, langsung sinkronkan ke UI
+        if (isBound && audioService != null && audioService.isPlaying()) {
+            hasRestoredCloudPlayback = true;
+            hasUserInitiatedPlayback = true;
+            lastStartedKey = currentPlaying.getFirebaseKey() != null ? currentPlaying.getFirebaseKey() : "";
+            updatePlaybackUI(true, audioService.getElapsedSeconds(), audioService.getDurationSeconds());
+            return;
+        }
+
+        // Tunggu sampai state cloud awal selesai dibaca
+        if (!hasCheckedCloudResume) return;
+
+        String trackKey = currentPlaying.getFirebaseKey() != null ? currentPlaying.getFirebaseKey() : "";
+        int safeDur = currentPlaying.getDurationSeconds() > 0 ? currentPlaying.getDurationSeconds() : 210;
+
+        if (initialCloudPlaybackState != null
+                && !trackKey.isEmpty()
+                && trackKey.equals(initialCloudPlaybackState.getTrackKey())) {
+            int resumePos = initialCloudPlaybackState.computeCurrentPositionSeconds();
+            if (resumePos >= safeDur && safeDur > 5) {
+                resumePos = Math.max(0, safeDur - 2);
+            }
+            hasRestoredCloudPlayback = true;
+
+            if (initialCloudPlaybackState.isPlaying()) {
+                // Barista sebelumnya keluar dengan Back (status cloud masih PLAYING) -> lanjutkan dari posisi terakhir
+                hasUserInitiatedPlayback = true;
+                lastStartedKey = trackKey;
+                lastSyncedPlaying = true;
+                lastSyncedTrackKey = trackKey;
+                startTrackInService(currentPlaying, resumePos);
+            } else {
+                // Status cloud memang PAUSED -> tampilkan posisi terakhir dalam keadaan jeda
+                updatePlaybackUI(false, resumePos, safeDur);
+            }
+        } else if (initialCloudPlaybackState != null || isBound) {
+            // Belum ada sesi aktif di cloud -> tampilkan status jeda di 00:00 (tanpa auto-play)
+            updatePlaybackUI(false, 0, safeDur);
+        }
+    }
+
     private void startTrackInService(QueueRequestModel track) {
+        startTrackInService(track, 0);
+    }
+
+    private void startTrackInService(QueueRequestModel track, int startSeconds) {
         boolean hasDirectAudio = track.getAudioUrl() != null
                 && !track.getAudioUrl().trim().isEmpty()
                 && !track.getAudioUrl().contains("youtube.com")
                 && !track.getAudioUrl().contains("youtu.be");
 
         int safeDur = track.getDurationSeconds() > 0 ? track.getDurationSeconds() : 210;
+        int safeStart = Math.max(0, Math.min(startSeconds, Math.max(0, safeDur - 1)));
 
         if (track.isYouTubeTrack() && !hasDirectAudio) {
             isUsingYouTubePlayer = true;
@@ -723,10 +789,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 audioService.togglePlayPause();
             }
             if (youTubeController != null) {
-                youTubeController.loadVideo(track.getYoutubeVideoId(), 0, true);
+                youTubeController.loadVideo(track.getYoutubeVideoId(), safeStart, true);
             }
-            updatePlaybackUI(true, 0, safeDur);
-            syncPlaybackStateToCloud(true, 0, safeDur, true);
+            updatePlaybackUI(true, safeStart, safeDur);
+            syncPlaybackStateToCloud(true, safeStart, safeDur, true);
             return;
         }
 
@@ -742,7 +808,14 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             intent.putExtra(BaristaAudioService.EXTRA_AUDIO_URL, track.getAudioUrl());
         }
         ContextCompat.startForegroundService(this, intent);
-        syncPlaybackStateToCloud(true, 0, safeDur, true);
+        if (safeStart > 0 && isBound && audioService != null) {
+            seekBarHost.postDelayed(() -> {
+                if (isBound && audioService != null) {
+                    audioService.seekToSeconds(safeStart);
+                }
+            }, 600);
+        }
+        syncPlaybackStateToCloud(true, safeStart, safeDur, true);
     }
 
     private void advanceAndPlayNext() {

@@ -363,6 +363,13 @@ public class FirebaseRepository {
         playbackStateRef.setValue(state);
     }
 
+    public void fetchPlaybackStateOnce(PlaybackStateListener listener) {
+        playbackStateRef.get().addOnSuccessListener(snapshot -> {
+            PlaybackStateModel state = snapshot.getValue(PlaybackStateModel.class);
+            listener.onPlaybackStateChanged(state);
+        }).addOnFailureListener(e -> listener.onPlaybackStateChanged(null));
+    }
+
     public ValueEventListener listenToPlaybackState(PlaybackStateListener listener) {
         ValueEventListener stateListener = new ValueEventListener() {
             @Override
