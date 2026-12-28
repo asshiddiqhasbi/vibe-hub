@@ -28,6 +28,7 @@ public class QueueRequestModel implements Serializable {
     private int votes;
     private boolean isUpvotedByMe;
     private boolean isMyRequest;
+    private boolean priority;
     private String status;
     private String createdAt;
     private long timestamp;
@@ -194,6 +195,14 @@ public class QueueRequestModel implements Serializable {
 
     public void setMyRequest(boolean myRequest) {
         isMyRequest = myRequest;
+    }
+
+    public boolean isPriority() {
+        return priority;
+    }
+
+    public void setPriority(boolean priority) {
+        this.priority = priority;
     }
 
     public String getStatus() {

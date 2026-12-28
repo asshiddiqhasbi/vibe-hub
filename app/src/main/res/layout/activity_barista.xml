@@ -452,7 +452,7 @@
         </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-        <!-- TAB 2: PESANAN KAFE MASUK -->
+        <!-- TAB 2: PESANAN KAFE & KELOLA MENU -->
         <LinearLayout
             android:id="@+id/tabBaristaOrders"
             android:layout_width="match_parent"
@@ -460,52 +460,153 @@
             android:orientation="vertical"
             android:visibility="gone">
 
+            <!-- Sub-Tab Switcher: Pesanan Masuk | Kelola Menu -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="18dp"
-                android:paddingTop="8dp"
-                android:paddingBottom="10dp">
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="8dp"
+                android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/btnSubOrders"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:text="PESANAN KAFE MASUK"
-                    android:textColor="@color/vh_text_muted"
-                    android:textSize="11.5sp"
+                    android:background="@drawable/bg_pill_purple"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="Pesanan Masuk"
+                    android:textColor="@color/vh_accent_purple"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvBaristaOrdersCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="0 Pesanan Aktif"
-                    android:textColor="@color/vh_accent_amber"
-                    android:textSize="12sp"
+                    android:id="@+id/btnSubMenu"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_dark"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="Kelola Menu"
+                    android:textColor="@color/vh_text_secondary"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvBaristaOrders"
+            <!-- Section A: Daftar Pesanan Masuk -->
+            <LinearLayout
+                android:id="@+id/sectionBaristaOrdersList"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:clipToPadding="false"
-                android:paddingBottom="16dp" />
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tvBaristaEmptyOrders"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="18dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="10dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="PESANAN KAFE MASUK"
+                        android:textColor="@color/vh_text_muted"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvBaristaOrdersCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0 Pesanan Aktif"
+                        android:textColor="@color/vh_accent_amber"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvBaristaOrders"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:clipToPadding="false"
+                    android:paddingBottom="16dp" />
+
+                <TextView
+                    android:id="@+id/tvBaristaEmptyOrders"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="Belum ada pesanan kopi atau makanan.\nPesanan dari meja pengunjung akan muncul realtime di sini."
+                    android:textColor="@color/vh_text_muted"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- Section B: Kelola Menu Kafe -->
+            <LinearLayout
+                android:id="@+id/sectionBaristaMenuManage"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:gravity="center"
-                android:text="Belum ada pesanan kopi atau makanan.\nPesanan dari meja pengunjung akan muncul realtime di sini."
-                android:textColor="@color/vh_text_muted"
-                android:textSize="13sp"
-                android:visibility="gone" />
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="18dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="10dp">
+
+                    <TextView
+                        android:id="@+id/tvBaristaMenuCount"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="0 Menu Kafe"
+                        android:textColor="@color/vh_text_muted"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnBaristaAddMenu"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_green"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="5dp"
+                        android:text="+ Tambah Menu"
+                        android:textColor="@color/vh_accent_green"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvBaristaMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:clipToPadding="false"
+                    android:paddingBottom="16dp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- TAB 3: KELOLA KATALOG LAGU -->

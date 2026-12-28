@@ -13,14 +13,17 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.text.InputType;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.webkit.WebView;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -38,11 +41,13 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
 import com.example.vibehub.adapter.BaristaCatalogAdapter;
+import com.example.vibehub.adapter.BaristaMenuAdapter;
 import com.example.vibehub.adapter.BaristaOrderAdapter;
 import com.example.vibehub.adapter.BaristaQueueAdapter;
 import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.database.YouTubePlayerController;
 import com.example.vibehub.model.CafeOrderModel;
+import com.example.vibehub.model.MenuItemModel;
 import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
@@ -71,6 +76,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private ValueEventListener requestStatusListener;
     private ValueEventListener catalogListener;
     private ValueEventListener ordersListener;
+    private ValueEventListener menuListener;
     private BaristaAudioService audioService;
     private boolean isBound = false;
 
@@ -103,11 +109,14 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private String lastStartedKey = "";
     private String lastCoverLoaded = "";
 
-    // Tab 2: Cafe Orders Management
-    private TextView tvBaristaOrdersCount, tvBaristaEmptyOrders;
-    private RecyclerView rvBaristaOrders;
+    // Tab 2: Cafe Orders & Menu Management
+    private LinearLayout sectionBaristaOrdersList, sectionBaristaMenuManage;
+    private TextView btnSubOrders, btnSubMenu, tvBaristaOrdersCount, tvBaristaEmptyOrders, tvBaristaMenuCount, btnBaristaAddMenu;
+    private RecyclerView rvBaristaOrders, rvBaristaMenu;
     private BaristaOrderAdapter orderAdapter;
+    private BaristaMenuAdapter baristaMenuAdapter;
     private final ArrayList<CafeOrderModel> baristaOrdersList = new ArrayList<>();
+    private final ArrayList<MenuItemModel> baristaMenuList = new ArrayList<>();
     private final Set<String> knownOrderKeys = new HashSet<>();
     private boolean isInitialOrdersLoad = true;
 
@@ -210,6 +219,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             firebaseRepo.removeOrdersListener(ordersListener);
             ordersListener = null;
         }
+        if (menuListener != null) {
+            firebaseRepo.removeMenuListener(menuListener);
+            menuListener = null;
+        }
     }
 
     @Override
@@ -307,6 +320,24 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 public void onError(String message) {}
             });
         }
+        if (menuListener == null) {
+            menuListener = firebaseRepo.listenToMenu(new FirebaseRepository.MenuListener() {
+                @Override
+                public void onMenuUpdated(List<MenuItemModel> items) {
+                    baristaMenuList.clear();
+                    baristaMenuList.addAll(items);
+                    runOnUiThread(() -> {
+                        if (tvBaristaMenuCount != null) {
+                            tvBaristaMenuCount.setText(baristaMenuList.size() + " Menu Kafe");
+                        }
+                        if (baristaMenuAdapter != null) baristaMenuAdapter.notifyDataSetChanged();
+                    });
+                }
+
+                @Override
+                public void onError(String message) {}
+            });
+        }
         if (queueListener != null) return;
         queueListener = firebaseRepo.listenToQueue(new FirebaseRepository.QueueListener() {
             @Override
@@ -393,9 +424,16 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         rvBaristaQueue = findViewById(R.id.rvBaristaQueue);
         tvHostEmptyQueue = findViewById(R.id.tvHostEmptyQueue);
 
+        sectionBaristaOrdersList = findViewById(R.id.sectionBaristaOrdersList);
+        sectionBaristaMenuManage = findViewById(R.id.sectionBaristaMenuManage);
+        btnSubOrders = findViewById(R.id.btnSubOrders);
+        btnSubMenu = findViewById(R.id.btnSubMenu);
         tvBaristaOrdersCount = findViewById(R.id.tvBaristaOrdersCount);
         rvBaristaOrders = findViewById(R.id.rvBaristaOrders);
         tvBaristaEmptyOrders = findViewById(R.id.tvBaristaEmptyOrders);
+        tvBaristaMenuCount = findViewById(R.id.tvBaristaMenuCount);
+        btnBaristaAddMenu = findViewById(R.id.btnBaristaAddMenu);
+        rvBaristaMenu = findViewById(R.id.rvBaristaMenu);
 
         etSearchBaristaCatalog = findViewById(R.id.etSearchBaristaCatalog);
         btnBaristaAddSongTab = findViewById(R.id.btnBaristaAddSongTab);
@@ -470,6 +508,31 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                     Toast.LENGTH_SHORT).show();
         });
         rvBaristaOrders.setAdapter(orderAdapter);
+
+        rvBaristaMenu.setLayoutManager(new LinearLayoutManager(this));
+        baristaMenuAdapter = new BaristaMenuAdapter(this, baristaMenuList, new BaristaMenuAdapter.OnBaristaMenuActionListener() {
+            @Override
+            public void onToggleAvailable(MenuItemModel item, boolean available) {
+                firebaseRepo.toggleMenuAvailability(item.getFirebaseKey(), available);
+                Toast.makeText(BaristaActivity.this,
+                        item.getName() + (available ? " tersedia kembali" : " ditandai stok habis"),
+                        Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onDeleteMenu(MenuItemModel item) {
+                new MaterialAlertDialogBuilder(BaristaActivity.this)
+                        .setTitle("Hapus Menu Kafe?")
+                        .setMessage("Hapus \"" + item.getName() + "\" dari daftar menu pengunjung?")
+                        .setPositiveButton("Hapus", (dialog, which) -> {
+                            firebaseRepo.deleteMenuItem(item.getFirebaseKey());
+                            Toast.makeText(BaristaActivity.this, "Menu dihapus", Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("Batal", null)
+                        .show();
+            }
+        });
+        rvBaristaMenu.setAdapter(baristaMenuAdapter);
     }
 
     private void setupListeners() {
@@ -482,6 +545,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             tabBaristaCatalog.setVisibility(id == R.id.nav_barista_catalog ? View.VISIBLE : View.GONE);
             return true;
         });
+
+        btnSubOrders.setOnClickListener(v -> switchOrdersSubTab(true));
+        btnSubMenu.setOnClickListener(v -> switchOrdersSubTab(false));
+        btnBaristaAddMenu.setOnClickListener(v -> showAddMenuDialog());
 
         btnBaristaLogout.setOnClickListener(v ->
                 new MaterialAlertDialogBuilder(this)
@@ -608,6 +675,82 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 }
             }
         });
+    }
+
+    private void switchOrdersSubTab(boolean showOrders) {
+        sectionBaristaOrdersList.setVisibility(showOrders ? View.VISIBLE : View.GONE);
+        sectionBaristaMenuManage.setVisibility(showOrders ? View.GONE : View.VISIBLE);
+        btnSubOrders.setBackgroundResource(showOrders ? R.drawable.bg_pill_purple : R.drawable.bg_pill_dark);
+        btnSubOrders.setTextColor(ContextCompat.getColor(this, showOrders ? R.color.vh_accent_purple : R.color.vh_text_secondary));
+        btnSubMenu.setBackgroundResource(showOrders ? R.drawable.bg_pill_dark : R.drawable.bg_pill_purple);
+        btnSubMenu.setTextColor(ContextCompat.getColor(this, showOrders ? R.color.vh_text_secondary : R.color.vh_accent_purple));
+    }
+
+    private void showAddMenuDialog() {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(48, 24, 48, 12);
+
+        EditText etName = new EditText(this);
+        etName.setHint("Nama menu (contoh: Hazelnut Latte)");
+        etName.setTextColor(ContextCompat.getColor(this, R.color.vh_text_primary));
+        etName.setHintTextColor(ContextCompat.getColor(this, R.color.vh_text_muted));
+        container.addView(etName);
+
+        Spinner spCategory = new Spinner(this);
+        String[] cats = new String[]{"Coffee", "Non-Coffee", "Snack", "Main Course"};
+        ArrayAdapter<String> catAdapter = new ArrayAdapter<>(this, R.layout.item_spinner_dark, cats);
+        catAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown_dark);
+        spCategory.setAdapter(catAdapter);
+        container.addView(spCategory);
+
+        EditText etPrice = new EditText(this);
+        etPrice.setHint("Harga Rupiah (contoh: 28000)");
+        etPrice.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etPrice.setTextColor(ContextCompat.getColor(this, R.color.vh_text_primary));
+        etPrice.setHintTextColor(ContextCompat.getColor(this, R.color.vh_text_muted));
+        container.addView(etPrice);
+
+        EditText etDesc = new EditText(this);
+        etDesc.setHint("Deskripsi singkat (opsional)");
+        etDesc.setTextColor(ContextCompat.getColor(this, R.color.vh_text_primary));
+        etDesc.setHintTextColor(ContextCompat.getColor(this, R.color.vh_text_muted));
+        container.addView(etDesc);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Tambah Menu Kafe Baru")
+                .setView(container)
+                .setPositiveButton("Simpan Menu", (dialog, which) -> {
+                    String name = etName.getText().toString().trim();
+                    String priceStr = etPrice.getText().toString().trim();
+                    String desc = etDesc.getText().toString().trim();
+                    String cat = (String) spCategory.getSelectedItem();
+
+                    if (name.isEmpty() || priceStr.isEmpty()) {
+                        Toast.makeText(this, "Nama dan harga menu wajib diisi", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    int price = 25000;
+                    try {
+                        price = Math.max(1000, Integer.parseInt(priceStr));
+                    } catch (NumberFormatException ignored) {}
+
+                    int id = (int) (System.currentTimeMillis() % 100000);
+                    MenuItemModel newItem = new MenuItemModel(
+                            id,
+                            name,
+                            cat,
+                            price,
+                            desc.isEmpty() ? "Menu spesial kafe VibeHub" : desc,
+                            "",
+                            "#D97706",
+                            true
+                    );
+                    firebaseRepo.addMenuItem(newItem);
+                    Toast.makeText(this, "Menu \"" + name + "\" ditambahkan!", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Batal", null)
+                .show();
     }
 
     private void filterBaristaCatalog() {

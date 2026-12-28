@@ -55,6 +55,9 @@ public class BaristaQueueAdapter extends RecyclerView.Adapter<BaristaQueueAdapte
         QueueRequestModel item = queueList.get(position);
         holder.tvBaristaRank.setText(String.valueOf(position + 1));
         holder.tvBaristaSongTitle.setText(item.getSongTitle());
+        if (holder.tvBaristaPriorityBadge != null) {
+            holder.tvBaristaPriorityBadge.setVisibility(item.isPriority() ? View.VISIBLE : View.GONE);
+        }
         holder.tvBaristaArtist.setText(item.getArtist() + " • " + item.getTableNumber() + " • ▲ " + item.getVotes());
 
         // Bind Cover Art / Initial Fallback
@@ -102,7 +105,7 @@ public class BaristaQueueAdapter extends RecyclerView.Adapter<BaristaQueueAdapte
     static class BaristaViewHolder extends RecyclerView.ViewHolder {
         MaterialCardView cardBaristaCover;
         ImageView ivBaristaCover;
-        TextView tvBaristaInitial, tvBaristaRank, tvBaristaSongTitle, tvBaristaArtist, tvBaristaNotes;
+        TextView tvBaristaInitial, tvBaristaRank, tvBaristaSongTitle, tvBaristaPriorityBadge, tvBaristaArtist, tvBaristaNotes;
         ImageButton btnBaristaPlayNow, btnBaristaSkip;
 
         public BaristaViewHolder(@NonNull View itemView) {
@@ -112,6 +115,7 @@ public class BaristaQueueAdapter extends RecyclerView.Adapter<BaristaQueueAdapte
             tvBaristaInitial = itemView.findViewById(R.id.tvBaristaInitial);
             tvBaristaRank = itemView.findViewById(R.id.tvBaristaRank);
             tvBaristaSongTitle = itemView.findViewById(R.id.tvBaristaSongTitle);
+            tvBaristaPriorityBadge = itemView.findViewById(R.id.tvBaristaPriorityBadge);
             tvBaristaArtist = itemView.findViewById(R.id.tvBaristaArtist);
             tvBaristaNotes = itemView.findViewById(R.id.tvBaristaNotes);
             btnBaristaPlayNow = itemView.findViewById(R.id.btnBaristaPlayNow);

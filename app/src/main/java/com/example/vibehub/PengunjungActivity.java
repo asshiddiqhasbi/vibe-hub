@@ -74,6 +74,7 @@ public class PengunjungActivity extends AppCompatActivity {
     public static final String KEY_USER_NAME = "visitor_name";
     public static final String KEY_TABLE_NUM = "table_number";
     public static final String KEY_SESSION_START_TIME = "visitor_session_start_time";
+    public static final String KEY_PRIORITY_TOKENS = "visitor_priority_tokens";
     public static final long SESSION_TIMEOUT_MS = 10 * 60 * 1000L; // 10 menit
     private static final String KEY_UPVOTED_SET = "upvoted_firebase_keys";
 
@@ -1114,10 +1115,12 @@ public class PengunjungActivity extends AppCompatActivity {
                             System.currentTimeMillis()
                     );
                     firebaseRepo.submitOrder(order);
+                    int currentTokens = prefs.getInt(KEY_PRIORITY_TOKENS, 0);
+                    prefs.edit().putInt(KEY_PRIORITY_TOKENS, currentTokens + 1).apply();
                     cartMap.clear();
                     menuAdapter.notifyDataSetChanged();
                     updateCartBarUI();
-                    Toast.makeText(this, "Pesanan terkirim ke Barista! Pantau status di tab Meja Saya.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Pesanan terkirim! Kamu dapat +1 Token Priority Request Lagu.", Toast.LENGTH_LONG).show();
                     bottomNavPengunjung.setSelectedItemId(R.id.nav_history);
                 })
                 .setNegativeButton("Batal", null)

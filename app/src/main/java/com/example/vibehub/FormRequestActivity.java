@@ -2,6 +2,7 @@ package com.example.vibehub;
 
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -16,6 +17,8 @@ import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.firebase.database.ValueEventListener;
 
 import java.text.SimpleDateFormat;
@@ -35,9 +38,13 @@ public class FormRequestActivity extends AppCompatActivity {
     private TextView tvFormHeaderTitle;
     private Spinner spinnerSongs;
     private EditText etFormName, etFormNotes;
+    private MaterialCardView cardPriorityOption;
+    private TextView tvPriorityTokenInfo;
+    private MaterialSwitch switchUsePriority;
     private MaterialButton btnSubmitRequest;
     private ArrayAdapter<SongModel> spinnerAdapter;
     private String lockedTableNumber = "Meja 04";
+    private int availablePriorityTokens = 0;
 
     private ArrayList<SongModel> songsList = new ArrayList<>();
     private QueueRequestModel editRequestItem = null;
@@ -72,6 +79,9 @@ public class FormRequestActivity extends AppCompatActivity {
         spinnerSongs = findViewById(R.id.spinnerSongs);
         etFormName = findViewById(R.id.etFormName);
         etFormNotes = findViewById(R.id.etFormNotes);
+        cardPriorityOption = findViewById(R.id.cardPriorityOption);
+        tvPriorityTokenInfo = findViewById(R.id.tvPriorityTokenInfo);
+        switchUsePriority = findViewById(R.id.switchUsePriority);
         btnSubmitRequest = findViewById(R.id.btnSubmitRequest);
     }
 
@@ -161,6 +171,12 @@ public class FormRequestActivity extends AppCompatActivity {
         } else {
             etFormName.setText(prefs.getString(PengunjungActivity.KEY_USER_NAME, "Hasbi"));
             lockedTableNumber = prefs.getString(PengunjungActivity.KEY_TABLE_NUM, "Meja 04");
+            availablePriorityTokens = prefs.getInt(PengunjungActivity.KEY_PRIORITY_TOKENS, 0);
+            if (availablePriorityTokens > 0 && cardPriorityOption != null) {
+                cardPriorityOption.setVisibility(View.VISIBLE);
+                tvPriorityTokenInfo.setText("Naikkan lagu ke antrean teratas (Sisa " + availablePriorityTokens + " token)");
+                switchUsePriority.setChecked(true);
+            }
             selectPreselectedSongIfAny();
         }
     }
@@ -213,12 +229,21 @@ public class FormRequestActivity extends AppCompatActivity {
                         QueueRequestModel.STATUS_QUEUED,
                         now
                 );
+                boolean usePriority = availablePriorityTokens > 0
+                        && switchUsePriority != null
+                        && switchUsePriority.isChecked();
+                newReq.setPriority(usePriority);
                 newReq.setCoverUrl(selectedSong.getCoverUrl());
                 newReq.setAudioUrl(selectedSong.getAudioUrl());
                 newReq.setYoutubeVideoId(selectedSong.getYoutubeVideoId());
                 newReq.setTimestamp(System.currentTimeMillis());
                 firebaseRepo.submitRequest(newReq);
-                Toast.makeText(this, "Lagu berhasil dikirim ke antrean kafe!", Toast.LENGTH_SHORT).show();
+                if (usePriority) {
+                    prefs.edit().putInt(PengunjungActivity.KEY_PRIORITY_TOKENS, Math.max(0, availablePriorityTokens - 1)).apply();
+                    Toast.makeText(this, "Lagu Priority berhasil masuk antrean teratas!", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "Lagu berhasil dikirim ke antrean kafe!", Toast.LENGTH_SHORT).show();
+                }
                 finish();
             }
         });

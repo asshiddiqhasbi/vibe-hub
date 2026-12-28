@@ -86,8 +86,17 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
             } catch (Exception ignored) {}
         }
 
-        if (rank == 1) {
+        if (item.isPriority()) {
             holder.tvUpNextBadge.setVisibility(View.VISIBLE);
+            holder.tvUpNextBadge.setText("PRIORITY");
+            holder.tvUpNextBadge.setBackgroundResource(R.drawable.bg_pill_amber);
+            holder.tvUpNextBadge.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_amber));
+            holder.tvRankNumber.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_amber));
+        } else if (rank == 1) {
+            holder.tvUpNextBadge.setVisibility(View.VISIBLE);
+            holder.tvUpNextBadge.setText("BERIKUTNYA");
+            holder.tvUpNextBadge.setBackgroundResource(R.drawable.bg_pill_green);
+            holder.tvUpNextBadge.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_green));
             holder.tvRankNumber.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_green));
         } else {
             holder.tvUpNextBadge.setVisibility(View.GONE);

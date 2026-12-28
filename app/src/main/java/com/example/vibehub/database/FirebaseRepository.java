@@ -125,8 +125,10 @@ public class FirebaseRepository {
                     }
                 }
 
-                // Urutkan antrean: Vote terbanyak di atas, lalu waktu masuk terlama (FIFO)
+                // Urutkan antrean: Priority di atas, lalu Vote terbanyak, lalu waktu masuk terlama (FIFO)
                 Collections.sort(queuedList, (a, b) -> {
+                    int cmpPriority = Boolean.compare(b.isPriority(), a.isPriority());
+                    if (cmpPriority != 0) return cmpPriority;
                     int cmpVotes = Integer.compare(b.getVotes(), a.getVotes());
                     if (cmpVotes != 0) return cmpVotes;
                     return Long.compare(a.getTimestamp(), b.getTimestamp());
@@ -483,6 +485,24 @@ public class FirebaseRepository {
     public void removeMenuListener(ValueEventListener listener) {
         if (listener != null) {
             menuRef.removeEventListener(listener);
+        }
+    }
+
+    public void addMenuItem(MenuItemModel item) {
+        DatabaseReference newRef = menuRef.push();
+        item.setFirebaseKey(newRef.getKey());
+        newRef.setValue(item);
+    }
+
+    public void toggleMenuAvailability(String firebaseKey, boolean available) {
+        if (firebaseKey != null) {
+            menuRef.child(firebaseKey).child("available").setValue(available);
+        }
+    }
+
+    public void deleteMenuItem(String firebaseKey) {
+        if (firebaseKey != null) {
+            menuRef.child(firebaseKey).removeValue();
         }
     }
 
