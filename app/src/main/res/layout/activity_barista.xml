@@ -452,7 +452,63 @@
         </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-        <!-- TAB 2: KELOLA KATALOG LAGU -->
+        <!-- TAB 2: PESANAN KAFE MASUK -->
+        <LinearLayout
+            android:id="@+id/tabBaristaOrders"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="10dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="PESANAN KAFE MASUK"
+                    android:textColor="@color/vh_text_muted"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBaristaOrdersCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0 Pesanan Aktif"
+                    android:textColor="@color/vh_accent_amber"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvBaristaOrders"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingBottom="16dp" />
+
+            <TextView
+                android:id="@+id/tvBaristaEmptyOrders"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="Belum ada pesanan kopi atau makanan.\nPesanan dari meja pengunjung akan muncul realtime di sini."
+                android:textColor="@color/vh_text_muted"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- TAB 3: KELOLA KATALOG LAGU -->
         <LinearLayout
             android:id="@+id/tabBaristaCatalog"
             android:layout_width="match_parent"

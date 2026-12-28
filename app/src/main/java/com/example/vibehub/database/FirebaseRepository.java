@@ -3,6 +3,8 @@ package com.example.vibehub.database;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.example.vibehub.model.CafeOrderModel;
+import com.example.vibehub.model.MenuItemModel;
 import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
@@ -34,6 +36,8 @@ public class FirebaseRepository {
     private static final String NODE_QUEUE = "antrean_kafe";
     private static final String NODE_SONGS = "lagu";
     private static final String NODE_CONFIG = "config_kafe";
+    private static final String NODE_MENU = "menu_kafe";
+    private static final String NODE_ORDERS = "pesanan_kafe";
 
     public interface QueueListener {
         void onQueueUpdated(@Nullable QueueRequestModel nowPlaying,
@@ -56,11 +60,23 @@ public class FirebaseRepository {
         void onPlaybackStateChanged(@Nullable PlaybackStateModel state);
     }
 
+    public interface MenuListener {
+        void onMenuUpdated(List<MenuItemModel> items);
+        void onError(String message);
+    }
+
+    public interface OrderListener {
+        void onOrdersUpdated(List<CafeOrderModel> orders);
+        void onError(String message);
+    }
+
     private final DatabaseReference queueRef;
     private final DatabaseReference songsRef;
     private final DatabaseReference acceptRequestsRef;
     private final DatabaseReference playbackStateRef;
     private final DatabaseReference demoSeededRef;
+    private final DatabaseReference menuRef;
+    private final DatabaseReference ordersRef;
 
     public FirebaseRepository() {
         FirebaseDatabase instance = FirebaseDatabase.getInstance(DB_URL);
@@ -69,6 +85,8 @@ public class FirebaseRepository {
         this.acceptRequestsRef = instance.getReference(NODE_CONFIG).child("is_accepting_requests");
         this.playbackStateRef = instance.getReference(NODE_CONFIG).child("playback_state");
         this.demoSeededRef = instance.getReference(NODE_CONFIG).child("demo_queue_seeded");
+        this.menuRef = instance.getReference(NODE_MENU);
+        this.ordersRef = instance.getReference(NODE_ORDERS);
     }
 
     public ValueEventListener listenToQueue(QueueListener listener) {
@@ -428,6 +446,132 @@ public class FirebaseRepository {
                 s.setYoutubeVideoId((String) d[8]);
             }
             addSongToCatalog(s);
+        }
+    }
+
+    // ==================== MENU KAFE & PESANAN MEJA ====================
+
+    public ValueEventListener listenToMenu(MenuListener listener) {
+        ValueEventListener menuListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
+                    seedDefaultMenu();
+                    return;
+                }
+                List<MenuItemModel> items = new ArrayList<>();
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    MenuItemModel m = child.getValue(MenuItemModel.class);
+                    if (m != null) {
+                        m.setFirebaseKey(child.getKey());
+                        items.add(m);
+                    }
+                }
+                Collections.sort(items, (a, b) -> Integer.compare(a.getId(), b.getId()));
+                listener.onMenuUpdated(items);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                listener.onError(error.getMessage());
+            }
+        };
+        menuRef.addValueEventListener(menuListener);
+        return menuListener;
+    }
+
+    public void removeMenuListener(ValueEventListener listener) {
+        if (listener != null) {
+            menuRef.removeEventListener(listener);
+        }
+    }
+
+    public ValueEventListener listenToOrders(OrderListener listener) {
+        ValueEventListener orderListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                List<CafeOrderModel> orders = new ArrayList<>();
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    CafeOrderModel o = child.getValue(CafeOrderModel.class);
+                    if (o != null) {
+                        o.setFirebaseKey(child.getKey());
+                        orders.add(o);
+                    }
+                }
+                // Pesanan aktif di atas, lalu terbaru di atas
+                Collections.sort(orders, (a, b) -> {
+                    int activeCmp = Boolean.compare(b.isActive(), a.isActive());
+                    if (activeCmp != 0) return activeCmp;
+                    return Long.compare(b.getTimestamp(), a.getTimestamp());
+                });
+                listener.onOrdersUpdated(orders);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                listener.onError(error.getMessage());
+            }
+        };
+        ordersRef.addValueEventListener(orderListener);
+        return orderListener;
+    }
+
+    public void removeOrdersListener(ValueEventListener listener) {
+        if (listener != null) {
+            ordersRef.removeEventListener(listener);
+        }
+    }
+
+    public void submitOrder(CafeOrderModel order) {
+        DatabaseReference newRef = ordersRef.push();
+        order.setFirebaseKey(newRef.getKey());
+        if (order.getTimestamp() == 0) {
+            order.setTimestamp(System.currentTimeMillis());
+        }
+        newRef.setValue(order);
+    }
+
+    public void updateOrderStatus(String firebaseKey, String newStatus) {
+        if (firebaseKey != null) {
+            ordersRef.child(firebaseKey).child("status").setValue(newStatus);
+        }
+    }
+
+    public void deleteOrder(String firebaseKey) {
+        if (firebaseKey != null) {
+            ordersRef.child(firebaseKey).removeValue();
+        }
+    }
+
+    private void seedDefaultMenu() {
+        List<MenuItemModel> defaults = new ArrayList<>();
+        defaults.add(new MenuItemModel(1, "Es Kopi Susu Gula Aren", "Coffee", 24000,
+                "Espresso house blend, susu creamy, dan gula aren organik",
+                "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?w=400", "#D97706", true));
+        defaults.add(new MenuItemModel(2, "Caramel Macchiato", "Coffee", 29000,
+                "Espresso lembut dengan sirup vanilla dan saus karamel",
+                "https://images.unsplash.com/photo-1485808191679-5f86510681a2?w=400", "#B45309", true));
+        defaults.add(new MenuItemModel(3, "Americano Iced", "Coffee", 21000,
+                "Double shot arabica segar dengan es batu kristal",
+                "https://images.unsplash.com/photo-1551030173-122aabc4489c?w=400", "#78350F", true));
+        defaults.add(new MenuItemModel(4, "Matcha Latte Ceremonial", "Non-Coffee", 28000,
+                "Bubuk matcha Jepang autentik dengan susu segar",
+                "https://images.unsplash.com/photo-1515823064-d6e0c04616a7?w=400", "#1DB954", true));
+        defaults.add(new MenuItemModel(5, "Lychee Iced Tea", "Non-Coffee", 22000,
+                "Teh melati dingin segar dengan potongan buah leci asli",
+                "https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=400", "#06B6D4", true));
+        defaults.add(new MenuItemModel(6, "Butter Croissant", "Snack", 25000,
+                "Pastry renyah hangat dengan butter Prancis",
+                "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=400", "#F59E0B", true));
+        defaults.add(new MenuItemModel(7, "Truffle French Fries", "Snack", 26000,
+                "Kentang goreng renyah dengan aroma truffle dan keju parmesan",
+                "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400", "#EAB308", true));
+        defaults.add(new MenuItemModel(8, "Chicken Katsu Rice Bowl", "Main Course", 38000,
+                "Nasi hangat dengan ayam katsu renyah dan saus teriyaki",
+                "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400", "#EF4444", true));
+
+        for (MenuItemModel item : defaults) {
+            menuRef.push().setValue(item);
         }
     }
 }

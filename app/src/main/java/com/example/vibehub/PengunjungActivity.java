@@ -35,6 +35,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
+import com.example.vibehub.adapter.BaristaOrderAdapter;
+import com.example.vibehub.adapter.CafeMenuAdapter;
 import com.example.vibehub.adapter.HistoryAdapter;
 import com.example.vibehub.adapter.QueueAdapter;
 import com.example.vibehub.adapter.SongCatalogAdapter;
@@ -42,20 +44,28 @@ import com.example.vibehub.database.DatabaseHelper;
 import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.database.YouTubePlayerController;
 import com.example.vibehub.database.YouTubeSearchHelper;
+import com.example.vibehub.model.CafeOrderModel;
+import com.example.vibehub.model.MenuItemModel;
 import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.firebase.database.ValueEventListener;
 
+import java.text.NumberFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 public class PengunjungActivity extends AppCompatActivity {
@@ -73,6 +83,8 @@ public class PengunjungActivity extends AppCompatActivity {
     private ValueEventListener catalogListener;
     private ValueEventListener requestStatusListener;
     private ValueEventListener playbackStateListener;
+    private ValueEventListener menuListener;
+    private ValueEventListener ordersListener;
     private SharedPreferences prefs;
     private boolean isSessionRedirecting = false;
     private boolean keepAudioOnNextStop = false;
@@ -83,7 +95,7 @@ public class PengunjungActivity extends AppCompatActivity {
     private boolean isAcceptingRequests = true;
 
     // Tabs
-    private LinearLayout tabQueue, tabCatalog, tabHistory;
+    private LinearLayout tabQueue, tabCatalog, tabMenu, tabHistory;
     private BottomNavigationView bottomNavPengunjung;
     private FloatingActionButton fabRequest;
 
@@ -127,10 +139,25 @@ public class PengunjungActivity extends AppCompatActivity {
     private final ArrayList<SongModel> displayedSongsList = new ArrayList<>();
     private String selectedGenre = "Semua";
 
-    // Tab 3: Digital Table Card & History
-    private TextView tvCardTableBadge, tvCardTableIdentity, tvStatMyRequests, tvEmptyHistory;
+    // Tab 3: Cafe Menu & Cart
+    private EditText etSearchMenu;
+    private ChipGroup chipGroupMenuCategory;
+    private RecyclerView rvMenu;
+    private MaterialCardView cardCartBar;
+    private TextView tvCartCount, tvCartTotal, btnCheckoutCart;
+    private CafeMenuAdapter menuAdapter;
+    private final ArrayList<MenuItemModel> allMenuList = new ArrayList<>();
+    private final ArrayList<MenuItemModel> displayedMenuList = new ArrayList<>();
+    private final Map<String, Integer> cartMap = new HashMap<>();
+    private String selectedMenuCategory = "Semua";
+
+    // Tab 4: Digital Table Card, My Orders & History
+    private TextView tvCardTableBadge, tvCardTableIdentity, tvStatMyRequests, tvEmptyHistory, tvMyOrdersHeader;
     private MaterialButton btnChangeTableTab, btnCheckoutTab;
-    private RecyclerView rvHistory;
+    private RecyclerView rvMyOrders, rvHistory;
+    private BaristaOrderAdapter myOrdersAdapter;
+    private final ArrayList<CafeOrderModel> allOrdersList = new ArrayList<>();
+    private final ArrayList<CafeOrderModel> myOrdersList = new ArrayList<>();
     private HistoryAdapter historyAdapter;
     private final ArrayList<QueueRequestModel> historyList = new ArrayList<>();
 
@@ -206,6 +233,14 @@ public class PengunjungActivity extends AppCompatActivity {
             firebaseRepo.removePlaybackStateListener(playbackStateListener);
             playbackStateListener = null;
         }
+        if (menuListener != null) {
+            firebaseRepo.removeMenuListener(menuListener);
+            menuListener = null;
+        }
+        if (ordersListener != null) {
+            firebaseRepo.removeOrdersListener(ordersListener);
+            ordersListener = null;
+        }
         if (!keepAudioOnNextStop || isFinishing()) {
             pauseLocalDemoAudio();
         }
@@ -249,6 +284,37 @@ public class PengunjungActivity extends AppCompatActivity {
                 lastPlaybackState = state;
                 applySyncedPlaybackState();
             }));
+        }
+        if (menuListener == null) {
+            menuListener = firebaseRepo.listenToMenu(new FirebaseRepository.MenuListener() {
+                @Override
+                public void onMenuUpdated(List<MenuItemModel> items) {
+                    allMenuList.clear();
+                    for (MenuItemModel m : items) {
+                        if (m.isAvailable()) allMenuList.add(m);
+                    }
+                    runOnUiThread(() -> {
+                        filterMenu();
+                        updateCartBarUI();
+                    });
+                }
+
+                @Override
+                public void onError(String message) {}
+            });
+        }
+        if (ordersListener == null) {
+            ordersListener = firebaseRepo.listenToOrders(new FirebaseRepository.OrderListener() {
+                @Override
+                public void onOrdersUpdated(List<CafeOrderModel> orders) {
+                    allOrdersList.clear();
+                    allOrdersList.addAll(orders);
+                    runOnUiThread(() -> refreshMyOrdersUI());
+                }
+
+                @Override
+                public void onError(String message) {}
+            });
         }
         if (queueListener != null) return;
         queueListener = firebaseRepo.listenToQueue(new FirebaseRepository.QueueListener() {
@@ -314,6 +380,7 @@ public class PengunjungActivity extends AppCompatActivity {
 
         tabQueue = findViewById(R.id.tabQueue);
         tabCatalog = findViewById(R.id.tabCatalog);
+        tabMenu = findViewById(R.id.tabMenu);
         tabHistory = findViewById(R.id.tabHistory);
         bottomNavPengunjung = findViewById(R.id.bottomNavPengunjung);
         fabRequest = findViewById(R.id.fabRequest);
@@ -349,11 +416,21 @@ public class PengunjungActivity extends AppCompatActivity {
         chipGroupGenre = findViewById(R.id.chipGroupGenre);
         rvCatalog = findViewById(R.id.rvCatalog);
 
+        etSearchMenu = findViewById(R.id.etSearchMenu);
+        chipGroupMenuCategory = findViewById(R.id.chipGroupMenuCategory);
+        rvMenu = findViewById(R.id.rvMenu);
+        cardCartBar = findViewById(R.id.cardCartBar);
+        tvCartCount = findViewById(R.id.tvCartCount);
+        tvCartTotal = findViewById(R.id.tvCartTotal);
+        btnCheckoutCart = findViewById(R.id.btnCheckoutCart);
+
         tvCardTableBadge = findViewById(R.id.tvCardTableBadge);
         tvCardTableIdentity = findViewById(R.id.tvCardTableIdentity);
         tvStatMyRequests = findViewById(R.id.tvStatMyRequests);
         btnChangeTableTab = findViewById(R.id.btnChangeTableTab);
         btnCheckoutTab = findViewById(R.id.btnCheckoutTab);
+        tvMyOrdersHeader = findViewById(R.id.tvMyOrdersHeader);
+        rvMyOrders = findViewById(R.id.rvMyOrders);
         rvHistory = findViewById(R.id.rvHistory);
         tvEmptyHistory = findViewById(R.id.tvEmptyHistory);
     }
@@ -382,6 +459,23 @@ public class PengunjungActivity extends AppCompatActivity {
         rvCatalog.setLayoutManager(new LinearLayoutManager(this));
         catalogAdapter = new SongCatalogAdapter(this, displayedSongsList, this::openFormRequestForSong);
         rvCatalog.setAdapter(catalogAdapter);
+
+        rvMenu.setLayoutManager(new LinearLayoutManager(this));
+        menuAdapter = new CafeMenuAdapter(this, displayedMenuList, cartMap, (item, newQty) -> {
+            String key = item.getFirebaseKey() != null ? item.getFirebaseKey() : String.valueOf(item.getId());
+            if (newQty <= 0) {
+                cartMap.remove(key);
+            } else {
+                cartMap.put(key, newQty);
+            }
+            menuAdapter.notifyDataSetChanged();
+            updateCartBarUI();
+        });
+        rvMenu.setAdapter(menuAdapter);
+
+        rvMyOrders.setLayoutManager(new LinearLayoutManager(this));
+        myOrdersAdapter = new BaristaOrderAdapter(this, myOrdersList, false, null);
+        rvMyOrders.setAdapter(myOrdersAdapter);
 
         rvHistory.setLayoutManager(new LinearLayoutManager(this));
         historyAdapter = new HistoryAdapter(this, historyList, new HistoryAdapter.OnHistoryActionListener() {
@@ -460,10 +554,36 @@ public class PengunjungActivity extends AppCompatActivity {
             int id = item.getItemId();
             tabQueue.setVisibility(id == R.id.nav_queue ? View.VISIBLE : View.GONE);
             tabCatalog.setVisibility(id == R.id.nav_catalog ? View.VISIBLE : View.GONE);
+            tabMenu.setVisibility(id == R.id.nav_menu ? View.VISIBLE : View.GONE);
             tabHistory.setVisibility(id == R.id.nav_history ? View.VISIBLE : View.GONE);
-            fabRequest.setVisibility((isAcceptingRequests && id != R.id.nav_history) ? View.VISIBLE : View.GONE);
+            boolean showFab = isAcceptingRequests && (id == R.id.nav_queue || id == R.id.nav_catalog);
+            fabRequest.setVisibility(showFab ? View.VISIBLE : View.GONE);
             return true;
         });
+
+        etSearchMenu.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                filterMenu();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        chipGroupMenuCategory.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) {
+                selectedMenuCategory = "Semua";
+            } else {
+                int cid = checkedIds.get(0);
+                if (cid == R.id.chipMenuCoffee) selectedMenuCategory = "Coffee";
+                else if (cid == R.id.chipMenuNonCoffee) selectedMenuCategory = "Non-Coffee";
+                else if (cid == R.id.chipMenuSnack) selectedMenuCategory = "Snack";
+                else if (cid == R.id.chipMenuMain) selectedMenuCategory = "Main Course";
+                else selectedMenuCategory = "Semua";
+            }
+            filterMenu();
+        });
+
+        btnCheckoutCart.setOnClickListener(v -> showCheckoutOrderDialog());
 
         fabRequest.setOnClickListener(v -> {
             keepAudioOnNextStop = true;
@@ -907,5 +1027,114 @@ public class PengunjungActivity extends AppCompatActivity {
         historyAdapter.notifyDataSetChanged();
         tvEmptyHistory.setVisibility(historyList.isEmpty() ? View.VISIBLE : View.GONE);
         rvHistory.setVisibility(historyList.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void filterMenu() {
+        displayedMenuList.clear();
+        String q = etSearchMenu != null ? etSearchMenu.getText().toString().trim().toLowerCase(Locale.getDefault()) : "";
+        for (MenuItemModel item : allMenuList) {
+            boolean matchesCat = selectedMenuCategory.equals("Semua")
+                    || (item.getCategory() != null && item.getCategory().equalsIgnoreCase(selectedMenuCategory));
+            boolean matchesQ = q.isEmpty()
+                    || (item.getName() != null && item.getName().toLowerCase(Locale.getDefault()).contains(q))
+                    || (item.getDescription() != null && item.getDescription().toLowerCase(Locale.getDefault()).contains(q));
+            if (matchesCat && matchesQ) {
+                displayedMenuList.add(item);
+            }
+        }
+        if (menuAdapter != null) menuAdapter.notifyDataSetChanged();
+    }
+
+    private void updateCartBarUI() {
+        int totalItems = 0;
+        int totalPrice = 0;
+        for (MenuItemModel item : allMenuList) {
+            String key = item.getFirebaseKey() != null ? item.getFirebaseKey() : String.valueOf(item.getId());
+            Integer qty = cartMap.get(key);
+            if (qty != null && qty > 0) {
+                totalItems += qty;
+                totalPrice += qty * item.getPrice();
+            }
+        }
+        if (totalItems > 0) {
+            cardCartBar.setVisibility(View.VISIBLE);
+            tvCartCount.setText(totalItems + " item di keranjang");
+            NumberFormat nf = NumberFormat.getInstance(new Locale("id", "ID"));
+            tvCartTotal.setText("Rp " + nf.format(totalPrice));
+        } else {
+            cardCartBar.setVisibility(View.GONE);
+        }
+    }
+
+    private void showCheckoutOrderDialog() {
+        StringBuilder summaryBuilder = new StringBuilder();
+        int totalItems = 0;
+        int totalPrice = 0;
+        for (MenuItemModel item : allMenuList) {
+            String key = item.getFirebaseKey() != null ? item.getFirebaseKey() : String.valueOf(item.getId());
+            Integer qty = cartMap.get(key);
+            if (qty != null && qty > 0) {
+                if (summaryBuilder.length() > 0) summaryBuilder.append(", ");
+                summaryBuilder.append(qty).append("x ").append(item.getName());
+                totalItems += qty;
+                totalPrice += qty * item.getPrice();
+            }
+        }
+        if (totalItems == 0) return;
+
+        final String summary = summaryBuilder.toString();
+        final int finalCount = totalItems;
+        final int finalTotal = totalPrice;
+        final String myTable = prefs.getString(KEY_TABLE_NUM, "Meja 04");
+        final String myName = prefs.getString(KEY_USER_NAME, "Tamu " + myTable);
+        NumberFormat nf = NumberFormat.getInstance(new Locale("id", "ID"));
+
+        EditText etOrderNotes = new EditText(this);
+        etOrderNotes.setHint("Catatan pesanan (opsional, misal: less sugar / es terpisah)");
+        etOrderNotes.setTextColor(ContextCompat.getColor(this, R.color.vh_text_primary));
+        etOrderNotes.setHintTextColor(ContextCompat.getColor(this, R.color.vh_text_muted));
+        etOrderNotes.setPadding(44, 28, 44, 28);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Konfirmasi Pesanan (" + myTable + ")")
+                .setMessage(summary + "\n\nTotal: Rp " + nf.format(finalTotal) + "\nPesanan akan langsung dikirim ke Barista.")
+                .setView(etOrderNotes)
+                .setPositiveButton("Kirim Pesanan", (dialog, which) -> {
+                    String notes = etOrderNotes.getText().toString().trim();
+                    String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+                    CafeOrderModel order = new CafeOrderModel(
+                            myTable,
+                            myName,
+                            summary,
+                            finalCount,
+                            finalTotal,
+                            notes,
+                            CafeOrderModel.STATUS_WAITING,
+                            timeStr,
+                            System.currentTimeMillis()
+                    );
+                    firebaseRepo.submitOrder(order);
+                    cartMap.clear();
+                    menuAdapter.notifyDataSetChanged();
+                    updateCartBarUI();
+                    Toast.makeText(this, "Pesanan terkirim ke Barista! Pantau status di tab Meja Saya.", Toast.LENGTH_LONG).show();
+                    bottomNavPengunjung.setSelectedItemId(R.id.nav_history);
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    private void refreshMyOrdersUI() {
+        String myTable = prefs.getString(KEY_TABLE_NUM, "Meja 04").trim();
+        myOrdersList.clear();
+        for (CafeOrderModel o : allOrdersList) {
+            if (o.getTableNumber() != null && o.getTableNumber().trim().equalsIgnoreCase(myTable)) {
+                myOrdersList.add(o);
+            }
+        }
+        boolean hasOrders = !myOrdersList.isEmpty();
+        if (tvMyOrdersHeader != null) tvMyOrdersHeader.setVisibility(hasOrders ? View.VISIBLE : View.GONE);
+        if (rvMyOrders != null) rvMyOrders.setVisibility(hasOrders ? View.VISIBLE : View.GONE);
+        if (myOrdersAdapter != null) myOrdersAdapter.notifyDataSetChanged();
     }
 }

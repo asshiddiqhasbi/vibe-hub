@@ -38,9 +38,11 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
 import com.example.vibehub.adapter.BaristaCatalogAdapter;
+import com.example.vibehub.adapter.BaristaOrderAdapter;
 import com.example.vibehub.adapter.BaristaQueueAdapter;
 import com.example.vibehub.database.FirebaseRepository;
 import com.example.vibehub.database.YouTubePlayerController;
+import com.example.vibehub.model.CafeOrderModel;
 import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
@@ -68,11 +70,13 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private ValueEventListener queueListener;
     private ValueEventListener requestStatusListener;
     private ValueEventListener catalogListener;
+    private ValueEventListener ordersListener;
     private BaristaAudioService audioService;
     private boolean isBound = false;
 
     // Tabs
     private NestedScrollView tabBaristaPlayer;
+    private LinearLayout tabBaristaOrders;
     private LinearLayout tabBaristaCatalog;
     private BottomNavigationView bottomNavBarista;
 
@@ -99,7 +103,15 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private String lastStartedKey = "";
     private String lastCoverLoaded = "";
 
-    // Tab 2: Catalog Management
+    // Tab 2: Cafe Orders Management
+    private TextView tvBaristaOrdersCount, tvBaristaEmptyOrders;
+    private RecyclerView rvBaristaOrders;
+    private BaristaOrderAdapter orderAdapter;
+    private final ArrayList<CafeOrderModel> baristaOrdersList = new ArrayList<>();
+    private final Set<String> knownOrderKeys = new HashSet<>();
+    private boolean isInitialOrdersLoad = true;
+
+    // Tab 3: Catalog Management
     private EditText etSearchBaristaCatalog;
     private MaterialButton btnBaristaAddSongTab;
     private TextView tvBaristaCatalogCount;
@@ -194,6 +206,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             firebaseRepo.removeCatalogListener(catalogListener);
             catalogListener = null;
         }
+        if (ordersListener != null) {
+            firebaseRepo.removeOrdersListener(ordersListener);
+            ordersListener = null;
+        }
     }
 
     @Override
@@ -244,6 +260,52 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 initialCloudPlaybackState = state;
                 tryRestoreCloudPlayback();
             }));
+        }
+        if (ordersListener == null) {
+            ordersListener = firebaseRepo.listenToOrders(new FirebaseRepository.OrderListener() {
+                @Override
+                public void onOrdersUpdated(List<CafeOrderModel> orders) {
+                    CafeOrderModel newlyArrived = null;
+                    int activeCount = 0;
+                    for (CafeOrderModel o : orders) {
+                        if (o.isActive()) activeCount++;
+                        String key = o.getFirebaseKey();
+                        if (key != null && !knownOrderKeys.contains(key)) {
+                            knownOrderKeys.add(key);
+                            if (!isInitialOrdersLoad && CafeOrderModel.STATUS_WAITING.equals(o.getStatus())) {
+                                newlyArrived = o;
+                            }
+                        }
+                    }
+                    isInitialOrdersLoad = false;
+
+                    baristaOrdersList.clear();
+                    baristaOrdersList.addAll(orders);
+
+                    final int finalActiveCount = activeCount;
+                    final CafeOrderModel notifyOrder = newlyArrived;
+                    runOnUiThread(() -> {
+                        if (tvBaristaOrdersCount != null) {
+                            tvBaristaOrdersCount.setText(finalActiveCount + " Pesanan Aktif");
+                        }
+                        if (orderAdapter != null) orderAdapter.notifyDataSetChanged();
+                        if (tvBaristaEmptyOrders != null) {
+                            tvBaristaEmptyOrders.setVisibility(baristaOrdersList.isEmpty() ? View.VISIBLE : View.GONE);
+                        }
+                        if (rvBaristaOrders != null) {
+                            rvBaristaOrders.setVisibility(baristaOrdersList.isEmpty() ? View.GONE : View.VISIBLE);
+                        }
+                        if (notifyOrder != null) {
+                            Toast.makeText(BaristaActivity.this,
+                                    "Pesanan baru dari " + notifyOrder.getTableNumber() + ": " + notifyOrder.getItemsSummary(),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+
+                @Override
+                public void onError(String message) {}
+            });
         }
         if (queueListener != null) return;
         queueListener = firebaseRepo.listenToQueue(new FirebaseRepository.QueueListener() {
@@ -299,6 +361,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
     private void initViews() {
         tabBaristaPlayer = findViewById(R.id.tabBaristaPlayer);
+        tabBaristaOrders = findViewById(R.id.tabBaristaOrders);
         tabBaristaCatalog = findViewById(R.id.tabBaristaCatalog);
         bottomNavBarista = findViewById(R.id.bottomNavBarista);
 
@@ -329,6 +392,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         tvHostQueueCount = findViewById(R.id.tvHostQueueCount);
         rvBaristaQueue = findViewById(R.id.rvBaristaQueue);
         tvHostEmptyQueue = findViewById(R.id.tvHostEmptyQueue);
+
+        tvBaristaOrdersCount = findViewById(R.id.tvBaristaOrdersCount);
+        rvBaristaOrders = findViewById(R.id.rvBaristaOrders);
+        tvBaristaEmptyOrders = findViewById(R.id.tvBaristaEmptyOrders);
 
         etSearchBaristaCatalog = findViewById(R.id.etSearchBaristaCatalog);
         btnBaristaAddSongTab = findViewById(R.id.btnBaristaAddSongTab);
@@ -392,6 +459,17 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             }
         });
         rvBaristaCatalog.setAdapter(catalogAdapter);
+
+        rvBaristaOrders.setLayoutManager(new LinearLayoutManager(this));
+        orderAdapter = new BaristaOrderAdapter(this, baristaOrdersList, true, (order, nextStatus) -> {
+            firebaseRepo.updateOrderStatus(order.getFirebaseKey(), nextStatus);
+            String label = CafeOrderModel.STATUS_PREPARING.equals(nextStatus) ? "Sedang Diproses"
+                    : CafeOrderModel.STATUS_READY.equals(nextStatus) ? "Siap Diantar" : "Selesai";
+            Toast.makeText(BaristaActivity.this,
+                    "Pesanan " + order.getTableNumber() + " -> " + label,
+                    Toast.LENGTH_SHORT).show();
+        });
+        rvBaristaOrders.setAdapter(orderAdapter);
     }
 
     private void setupListeners() {
@@ -400,6 +478,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         bottomNavBarista.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             tabBaristaPlayer.setVisibility(id == R.id.nav_barista_player ? View.VISIBLE : View.GONE);
+            tabBaristaOrders.setVisibility(id == R.id.nav_barista_orders ? View.VISIBLE : View.GONE);
             tabBaristaCatalog.setVisibility(id == R.id.nav_barista_catalog ? View.VISIBLE : View.GONE);
             return true;
         });

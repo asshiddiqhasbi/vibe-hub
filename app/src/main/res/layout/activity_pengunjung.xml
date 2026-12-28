@@ -550,6 +550,187 @@
                 android:paddingBottom="76dp" />
         </LinearLayout>
 
+        <!-- ==================== TAB 3: MENU KAFE & PESAN MEJA ==================== -->
+        <LinearLayout
+            android:id="@+id/tabMenu"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- Search Menu -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginHorizontal="18dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_input_dark"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="Cari Menu"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/vh_text_muted" />
+
+                <EditText
+                    android:id="@+id/etSearchMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="10dp"
+                    android:background="@null"
+                    android:hint="Cari kopi, matcha, croissant..."
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:textColor="@color/vh_text_primary"
+                    android:textColorHint="@color/vh_text_muted"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+
+            <!-- Category Filter Chips -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="8dp"
+                android:clipToPadding="false"
+                android:paddingHorizontal="18dp"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupMenuCategory"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMenuAll"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Semua"
+                        android:textColor="@color/vh_text_primary"
+                        app:chipBackgroundColor="@color/vh_surface_alt"
+                        app:chipStrokeColor="@color/vh_stroke" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMenuCoffee"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Coffee"
+                        android:textColor="@color/vh_text_primary"
+                        app:chipBackgroundColor="@color/vh_surface_alt"
+                        app:chipStrokeColor="@color/vh_stroke" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMenuNonCoffee"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Non-Coffee"
+                        android:textColor="@color/vh_text_primary"
+                        app:chipBackgroundColor="@color/vh_surface_alt"
+                        app:chipStrokeColor="@color/vh_stroke" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMenuSnack"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Snack"
+                        android:textColor="@color/vh_text_primary"
+                        app:chipBackgroundColor="@color/vh_surface_alt"
+                        app:chipStrokeColor="@color/vh_stroke" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMenuMain"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Main Course"
+                        android:textColor="@color/vh_text_primary"
+                        app:chipBackgroundColor="@color/vh_surface_alt"
+                        app:chipStrokeColor="@color/vh_stroke" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvMenu"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingBottom="12dp" />
+
+            <!-- Cart Summary Bar -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardCartBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginBottom="10dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/vh_accent_green"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="6dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="12dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvCartCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="2 item di keranjang"
+                            android:textColor="#07180D"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvCartTotal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Rp 48.000"
+                            android:textColor="#041108"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/btnCheckoutCart"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_dark"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="9dp"
+                        android:text="Pesan Sekarang →"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
         <!-- ==================== TAB 3: MEJA SAYA & RIWAYAT ==================== -->
         <LinearLayout
             android:id="@+id/tabHistory"
@@ -687,9 +868,28 @@
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
+                android:id="@+id/tvMyOrdersHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:text="STATUS PESANAN KAFE MEJA INI"
+                android:textColor="@color/vh_accent_amber"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvMyOrders"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
                 android:layout_marginBottom="8dp"
                 android:text="RIWAYAT REQUEST SAYA"
                 android:textColor="@color/vh_text_muted"

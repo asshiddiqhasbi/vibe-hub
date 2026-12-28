@@ -3,11 +3,15 @@
     <item
         android:id="@+id/nav_queue"
         android:icon="@drawable/ic_nav_queue"
-        android:title="Antrean Live" />
+        android:title="Antrean" />
     <item
         android:id="@+id/nav_catalog"
         android:icon="@drawable/ic_nav_music"
-        android:title="Katalog Lagu" />
+        android:title="Lagu" />
+    <item
+        android:id="@+id/nav_menu"
+        android:icon="@drawable/ic_cafe_menu"
+        android:title="Menu Kafe" />
     <item
         android:id="@+id/nav_history"
         android:icon="@drawable/ic_nav_history"

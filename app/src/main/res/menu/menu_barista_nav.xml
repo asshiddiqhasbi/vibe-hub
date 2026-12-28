@@ -3,9 +3,13 @@
     <item
         android:id="@+id/nav_barista_player"
         android:icon="@drawable/ic_equalizer"
-        android:title="Pemutar &amp; Antrean" />
+        android:title="Pemutar" />
+    <item
+        android:id="@+id/nav_barista_orders"
+        android:icon="@drawable/ic_cafe_menu"
+        android:title="Pesanan" />
     <item
         android:id="@+id/nav_barista_catalog"
         android:icon="@drawable/ic_nav_music"
-        android:title="Kelola Katalog" />
+        android:title="Katalog" />
 </menu>
