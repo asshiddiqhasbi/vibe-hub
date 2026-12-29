@@ -31,7 +31,7 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
     }
 
     private static final String[] PALETTE_COLORS = new String[]{
-            "#1DB954", "#06B6D4", "#8B5CF6", "#F59E0B", "#EC4899", "#2563EB"
+            "#1E6F50", "#B45309", "#7A4B31", "#2B6662", "#9A3412", "#4D7C0F"
     };
 
     private final Context context;

@@ -17,6 +17,7 @@ import android.text.InputType;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.webkit.WebView;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -40,6 +41,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.MultiFormatWriter;
+import com.google.zxing.common.BitMatrix;
+import com.journeyapps.barcodescanner.BarcodeEncoder;
 import com.example.vibehub.adapter.BaristaCatalogAdapter;
 import com.example.vibehub.adapter.BaristaMenuAdapter;
 import com.example.vibehub.adapter.BaristaOrderAdapter;
@@ -87,8 +92,8 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private BottomNavigationView bottomNavBarista;
 
     // Tab 1: Player & Queue
-    private ImageButton btnBaristaBack, btnHostShuffle, btnHostRestart, btnHostPlayPause, btnHostNext, btnHostRepeat;
-    private TextView btnBaristaLogout, btnBaristaAddSong, tvRequestStatusDesc;
+    private ImageButton btnBaristaBack, btnBaristaTheme, btnHostShuffle, btnHostRestart, btnHostPlayPause, btnHostNext, btnHostRepeat;
+    private TextView btnBaristaQr, btnBaristaLogout, btnBaristaAddSong, tvRequestStatusDesc;
     private MaterialSwitch switchAcceptRequests;
     private MaterialCardView cardBaristaVinyl;
     private LinearLayout layoutHostPlayerBg;
@@ -397,6 +402,8 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         bottomNavBarista = findViewById(R.id.bottomNavBarista);
 
         btnBaristaBack = findViewById(R.id.btnBaristaBack);
+        btnBaristaQr = findViewById(R.id.btnBaristaQr);
+        btnBaristaTheme = findViewById(R.id.btnBaristaTheme);
         btnBaristaLogout = findViewById(R.id.btnBaristaLogout);
         btnBaristaAddSong = findViewById(R.id.btnBaristaAddSong);
         switchAcceptRequests = findViewById(R.id.switchAcceptRequests);
@@ -537,6 +544,14 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
     private void setupListeners() {
         btnBaristaBack.setOnClickListener(v -> finish());
+        if (btnBaristaTheme != null) {
+            btnBaristaTheme.setImageResource(
+                    ThemeHelper.isDarkActive(this) ? R.drawable.ic_theme_sun : R.drawable.ic_theme_moon);
+            btnBaristaTheme.setOnClickListener(v -> ThemeHelper.toggleTheme(this));
+        }
+        if (btnBaristaQr != null) {
+            btnBaristaQr.setOnClickListener(v -> showTableQrDialog());
+        }
 
         bottomNavBarista.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
@@ -686,40 +701,60 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         btnSubMenu.setTextColor(ContextCompat.getColor(this, showOrders ? R.color.vh_text_secondary : R.color.vh_accent_purple));
     }
 
+    private void showTableQrDialog() {
+        View qrView = getLayoutInflater().inflate(R.layout.dialog_barista_qr, null);
+        Spinner spTable = qrView.findViewById(R.id.spQrTableSelect);
+        ImageView ivQr = qrView.findViewById(R.id.ivGeneratedTableQr);
+        TextView tvCaption = qrView.findViewById(R.id.tvQrTableCaption);
+
+        String[] tables = new String[12];
+        for (int i = 0; i < 12; i++) {
+            tables[i] = String.format(Locale.getDefault(), "Meja %02d", i + 1);
+        }
+        ArrayAdapter<String> tableAdapter = new ArrayAdapter<>(this, R.layout.item_spinner_dark, tables);
+        tableAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown_dark);
+        spTable.setAdapter(tableAdapter);
+
+        spTable.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String selectedTable = tables[position];
+                tvCaption.setText("Scan QR ini dari HP Pengunjung untuk Check-In " + selectedTable);
+                try {
+                    MultiFormatWriter writer = new MultiFormatWriter();
+                    BitMatrix matrix = writer.encode(selectedTable, BarcodeFormat.QR_CODE, 512, 512);
+                    BarcodeEncoder encoder = new BarcodeEncoder();
+                    Bitmap qrBitmap = encoder.createBitmap(matrix);
+                    ivQr.setImageBitmap(qrBitmap);
+                } catch (Exception ignored) {}
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("QR Code Meja Kafe")
+                .setView(qrView)
+                .setPositiveButton("Tutup", null)
+                .show();
+    }
+
     private void showAddMenuDialog() {
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(48, 24, 48, 12);
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_add_menu, null);
+        EditText etName = dialogView.findViewById(R.id.etDialogMenuName);
+        Spinner spCategory = dialogView.findViewById(R.id.spDialogMenuCategory);
+        EditText etPrice = dialogView.findViewById(R.id.etDialogMenuPrice);
+        EditText etDesc = dialogView.findViewById(R.id.etDialogMenuDesc);
 
-        EditText etName = new EditText(this);
-        etName.setHint("Nama menu (contoh: Hazelnut Latte)");
-        etName.setTextColor(ContextCompat.getColor(this, R.color.vh_text_primary));
-        etName.setHintTextColor(ContextCompat.getColor(this, R.color.vh_text_muted));
-        container.addView(etName);
-
-        Spinner spCategory = new Spinner(this);
         String[] cats = new String[]{"Coffee", "Non-Coffee", "Snack", "Main Course"};
         ArrayAdapter<String> catAdapter = new ArrayAdapter<>(this, R.layout.item_spinner_dark, cats);
         catAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown_dark);
         spCategory.setAdapter(catAdapter);
-        container.addView(spCategory);
-
-        EditText etPrice = new EditText(this);
-        etPrice.setHint("Harga Rupiah (contoh: 28000)");
-        etPrice.setInputType(InputType.TYPE_CLASS_NUMBER);
-        etPrice.setTextColor(ContextCompat.getColor(this, R.color.vh_text_primary));
-        etPrice.setHintTextColor(ContextCompat.getColor(this, R.color.vh_text_muted));
-        container.addView(etPrice);
-
-        EditText etDesc = new EditText(this);
-        etDesc.setHint("Deskripsi singkat (opsional)");
-        etDesc.setTextColor(ContextCompat.getColor(this, R.color.vh_text_primary));
-        etDesc.setHintTextColor(ContextCompat.getColor(this, R.color.vh_text_muted));
-        container.addView(etDesc);
 
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Tambah Menu Kafe Baru")
-                .setView(container)
+                .setView(dialogView)
                 .setPositiveButton("Simpan Menu", (dialog, which) -> {
                     String name = etName.getText().toString().trim();
                     String priceStr = etPrice.getText().toString().trim();
@@ -743,7 +778,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                             price,
                             desc.isEmpty() ? "Menu spesial kafe VibeHub" : desc,
                             "",
-                            "#D97706",
+                            "#B45309",
                             true
                     );
                     firebaseRepo.addMenuItem(newItem);
@@ -838,13 +873,16 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                     public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
                         ivVinylCover.setImageBitmap(resource);
                         Palette.from(resource).generate(palette -> {
-                            if (palette == null) return;
-                            int dominant = palette.getDarkVibrantColor(
-                                    palette.getDarkMutedColor(Color.parseColor("#2A1F4D")));
-                            int blended = ColorUtils.blendARGB(dominant, Color.parseColor("#0D0D12"), 0.35f);
+                            if (palette == null || isFinishing()) return;
+                            boolean isDark = ThemeHelper.isDarkActive(BaristaActivity.this);
+                            int bgBase = ContextCompat.getColor(BaristaActivity.this, R.color.vh_bg);
+                            int sample = isDark
+                                    ? palette.getDarkVibrantColor(palette.getDarkMutedColor(bgBase))
+                                    : palette.getLightVibrantColor(palette.getVibrantColor(bgBase));
+                            int blended = ColorUtils.blendARGB(sample, bgBase, isDark ? 0.38f : 0.80f);
                             GradientDrawable grad = new GradientDrawable(
                                     GradientDrawable.Orientation.TOP_BOTTOM,
-                                    new int[]{blended, Color.parseColor("#0D0D12")}
+                                    new int[]{blended, bgBase}
                             );
                             layoutHostPlayerBg.setBackground(grad);
                         });

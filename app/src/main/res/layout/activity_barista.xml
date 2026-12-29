@@ -64,29 +64,30 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/btnBaristaQr"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_pill_purple"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
+            android:clickable="true"
+            android:focusable="true"
             android:paddingHorizontal="10dp"
-            android:paddingVertical="5dp">
+            android:paddingVertical="6dp"
+            android:text="QR Meja"
+            android:textColor="@color/vh_accent_purple"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
-            <View
-                android:layout_width="6dp"
-                android:layout_height="6dp"
-                android:background="@drawable/bg_btn_gradient_purple" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:text="Host Aktif"
-                android:textColor="@color/vh_accent_purple"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <ImageButton
+            android:id="@+id/btnBaristaTheme"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_pill_dark"
+            android:contentDescription="Ganti Tema Siang / Malam"
+            android:padding="7dp"
+            android:src="@drawable/ic_theme_moon"
+            app:tint="@color/vh_text_primary" />
 
         <TextView
             android:id="@+id/btnBaristaLogout"
@@ -141,10 +142,11 @@
                         android:id="@+id/cardBaristaVinyl"
                         android:layout_width="176dp"
                         android:layout_height="176dp"
-                        app:cardBackgroundColor="@color/vh_surface_alt"
+                        app:cardBackgroundColor="#26201C"
                         app:cardCornerRadius="88dp"
-                        app:cardElevation="14dp"
-                        app:strokeWidth="0dp">
+                        app:cardElevation="10dp"
+                        app:strokeColor="@color/vh_stroke"
+                        app:strokeWidth="2dp">
 
                         <FrameLayout
                             android:layout_width="match_parent"
@@ -345,7 +347,8 @@
                 app:cardBackgroundColor="@color/vh_surface"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                app:strokeColor="@color/vh_stroke"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"

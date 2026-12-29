@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- VibeHub Evening Espresso Lounge (Warm Cafe Dark Mode) -->
+    <color name="vh_bg">#12100E</color>
+    <color name="vh_surface">#1B1815</color>
+    <color name="vh_surface_alt">#25211D</color>
+    <color name="vh_surface_elevated">#2F2A25</color>
+    <color name="vh_stroke">#36302B</color>
+    <color name="vh_stroke_focus">#2FA372</color>
+
+    <!-- Ambient & Now Playing Semantic Surfaces -->
+    <color name="vh_hero_start">#171310</color>
+    <color name="vh_hero_center">#12100E</color>
+    <color name="vh_hero_end">#0D0B0A</color>
+    <color name="vh_np_start">#241E19</color>
+    <color name="vh_np_center">#1E1A16</color>
+    <color name="vh_np_end">#1B1815</color>
+    <color name="vh_np_stroke">#3C342D</color>
+
+    <!-- Cohesive Evening Lounge Accents -->
+    <color name="vh_accent_green">#2FA372</color>
+    <color name="vh_accent_green_end">#23825A</color>
+    <color name="vh_accent_green_soft">#262FA372</color>
+    <color name="vh_accent_green_stroke">#4D2FA372</color>
+
+    <color name="vh_accent_cyan">#58A69E</color>
+    <color name="vh_accent_cyan_soft">#2458A69E</color>
+    <color name="vh_accent_cyan_stroke">#4758A69E</color>
+
+    <color name="vh_accent_purple">#C89B6E</color>
+    <color name="vh_accent_purple_end">#A67B50</color>
+    <color name="vh_accent_purple_soft">#26C89B6E</color>
+    <color name="vh_accent_purple_stroke">#4DC89B6E</color>
+
+    <color name="vh_accent_amber">#E08348</color>
+    <color name="vh_accent_amber_soft">#26E08348</color>
+    <color name="vh_accent_amber_stroke">#4DE08348</color>
+
+    <color name="vh_accent_rose">#E26472</color>
+    <color name="vh_accent_rose_soft">#26E26472</color>
+
+    <color name="vh_on_accent">#FFFFFF</color>
+
+    <!-- Status & Alerts -->
+    <color name="vh_success">#2FA372</color>
+    <color name="vh_danger">#E56767</color>
+    <color name="vh_danger_bg">#2D1919</color>
+
+    <!-- Typography (Warm Cream & Latte) -->
+    <color name="vh_text_primary">#F5F0E8</color>
+    <color name="vh_text_secondary">#B5ACA2</color>
+    <color name="vh_text_muted">#7E756C</color>
+    <color name="vh_ripple">#22F5F0E8</color>
+
+    <!-- Compatibility Aliases -->
+    <color name="mh_bg">#12100E</color>
+    <color name="mh_surface">#1B1815</color>
+    <color name="mh_surface_alt">#25211D</color>
+    <color name="mh_stroke">#36302B</color>
+    <color name="mh_accent">#2FA372</color>
+    <color name="mh_accent_soft">#262FA372</color>
+    <color name="mh_purple">#C89B6E</color>
+    <color name="mh_danger">#E56767</color>
+    <color name="mh_danger_bg">#2D1919</color>
+    <color name="mh_text">#F5F0E8</color>
+    <color name="mh_text_secondary">#B5ACA2</color>
+    <color name="mh_hint">#7E756C</color>
+    <color name="mh_ripple">#22F5F0E8</color>
+
+    <color name="vq_bg">#12100E</color>
+    <color name="vq_card">#1B1815</color>
+    <color name="vq_primary">#2FA372</color>
+    <color name="vq_primary_light">#262FA372</color>
+    <color name="vq_secondary">#58A69E</color>
+    <color name="vq_secondary_light">#2458A69E</color>
+    <color name="vq_text_primary">#F5F0E8</color>
+    <color name="vq_text_secondary">#B5ACA2</color>
+</resources>

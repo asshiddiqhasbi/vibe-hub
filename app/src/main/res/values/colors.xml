@@ -3,59 +3,79 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- VibeHub Dark OLED Base Theme -->
-    <color name="vh_bg">#0D0D12</color>
-    <color name="vh_surface">#17171F</color>
-    <color name="vh_surface_alt">#1F1F2A</color>
-    <color name="vh_surface_elevated">#252533</color>
-    <color name="vh_stroke">#2A2A38</color>
-    <color name="vh_stroke_focus">#454558</color>
+    <!-- VibeHub Daylight Roastery (Warm Modern Cafe Light Mode) -->
+    <color name="vh_bg">#FAF6F0</color>
+    <color name="vh_surface">#FFFFFF</color>
+    <color name="vh_surface_alt">#F2ECE3</color>
+    <color name="vh_surface_elevated">#EAE2D6</color>
+    <color name="vh_stroke">#E3DBD0</color>
+    <color name="vh_stroke_focus">#1E6F50</color>
 
-    <!-- Vibrant Accents (Synthesizing VibeQueue & MusicHub) -->
-    <color name="vh_accent_green">#1DB954</color>
-    <color name="vh_accent_green_soft">#331DB954</color>
-    <color name="vh_accent_cyan">#06B6D4</color>
-    <color name="vh_accent_cyan_soft">#3306B6D4</color>
-    <color name="vh_accent_purple">#8B5CF6</color>
-    <color name="vh_accent_purple_soft">#338B5CF6</color>
-    <color name="vh_accent_amber">#F59E0B</color>
-    <color name="vh_accent_amber_soft">#33F59E0B</color>
-    <color name="vh_accent_rose">#F43F5E</color>
-    <color name="vh_accent_rose_soft">#33F43F5E</color>
+    <!-- Ambient & Now Playing Semantic Surfaces -->
+    <color name="vh_hero_start">#FAF6F0</color>
+    <color name="vh_hero_center">#F5EFE6</color>
+    <color name="vh_hero_end">#EFE8DC</color>
+    <color name="vh_np_start">#F2ECE1</color>
+    <color name="vh_np_center">#F8F4EC</color>
+    <color name="vh_np_end">#FFFFFF</color>
+    <color name="vh_np_stroke">#DDD3C5</color>
+
+    <!-- Cohesive Specialty Cafe Accents (Zero Neon Slop) -->
+    <color name="vh_accent_green">#1E6F50</color>
+    <color name="vh_accent_green_end">#17583F</color>
+    <color name="vh_accent_green_soft">#1C1E6F50</color>
+    <color name="vh_accent_green_stroke">#401E6F50</color>
+
+    <color name="vh_accent_cyan">#2B6662</color>
+    <color name="vh_accent_cyan_soft">#1A2B6662</color>
+    <color name="vh_accent_cyan_stroke">#3D2B6662</color>
+
+    <color name="vh_accent_purple">#7A4B31</color>
+    <color name="vh_accent_purple_end">#5F3924</color>
+    <color name="vh_accent_purple_soft">#1A7A4B31</color>
+    <color name="vh_accent_purple_stroke">#3D7A4B31</color>
+
+    <color name="vh_accent_amber">#C45A28</color>
+    <color name="vh_accent_amber_soft">#1AC45A28</color>
+    <color name="vh_accent_amber_stroke">#3DC45A28</color>
+
+    <color name="vh_accent_rose">#B83B4A</color>
+    <color name="vh_accent_rose_soft">#1AB83B4A</color>
+
+    <color name="vh_on_accent">#FFFFFF</color>
 
     <!-- Status & Alerts -->
-    <color name="vh_success">#10B981</color>
-    <color name="vh_danger">#EF4444</color>
-    <color name="vh_danger_bg">#2B1618</color>
+    <color name="vh_success">#1E6F50</color>
+    <color name="vh_danger">#C53939</color>
+    <color name="vh_danger_bg">#FCECEC</color>
 
-    <!-- Typography -->
-    <color name="vh_text_primary">#FFFFFF</color>
-    <color name="vh_text_secondary">#A0A0B2</color>
-    <color name="vh_text_muted">#6E6E82</color>
-    <color name="vh_ripple">#22FFFFFF</color>
+    <!-- Typography (Warm Espresso Hierarchy) -->
+    <color name="vh_text_primary">#1C1917</color>
+    <color name="vh_text_secondary">#57534E</color>
+    <color name="vh_text_muted">#8C837A</color>
+    <color name="vh_ripple">#181C1917</color>
 
-    <!-- MusicHub Compatibility Aliases -->
-    <color name="mh_bg">#0D0D12</color>
-    <color name="mh_surface">#17171F</color>
-    <color name="mh_surface_alt">#1F1F2A</color>
-    <color name="mh_stroke">#2A2A38</color>
-    <color name="mh_accent">#1DB954</color>
-    <color name="mh_accent_soft">#331DB954</color>
-    <color name="mh_purple">#8B5CF6</color>
-    <color name="mh_danger">#EF4444</color>
-    <color name="mh_danger_bg">#2B1618</color>
-    <color name="mh_text">#FFFFFF</color>
-    <color name="mh_text_secondary">#A0A0B2</color>
-    <color name="mh_hint">#6E6E82</color>
-    <color name="mh_ripple">#22FFFFFF</color>
+    <!-- Compatibility Aliases -->
+    <color name="mh_bg">#FAF6F0</color>
+    <color name="mh_surface">#FFFFFF</color>
+    <color name="mh_surface_alt">#F2ECE3</color>
+    <color name="mh_stroke">#E3DBD0</color>
+    <color name="mh_accent">#1E6F50</color>
+    <color name="mh_accent_soft">#1C1E6F50</color>
+    <color name="mh_purple">#7A4B31</color>
+    <color name="mh_danger">#C53939</color>
+    <color name="mh_danger_bg">#FCECEC</color>
+    <color name="mh_text">#1C1917</color>
+    <color name="mh_text_secondary">#57534E</color>
+    <color name="mh_hint">#8C837A</color>
+    <color name="mh_ripple">#181C1917</color>
 
-    <!-- VibeQueue Compatibility Aliases -->
-    <color name="vq_bg">#0D0D12</color>
-    <color name="vq_card">#17171F</color>
-    <color name="vq_primary">#10B981</color>
-    <color name="vq_primary_light">#3310B981</color>
-    <color name="vq_secondary">#06B6D4</color>
-    <color name="vq_secondary_light">#3306B6D4</color>
-    <color name="vq_text_primary">#FFFFFF</color>
-    <color name="vq_text_secondary">#A0A0B2</color>
+    <color name="vq_bg">#FAF6F0</color>
+    <color name="vq_card">#FFFFFF</color>
+    <color name="vq_primary">#1E6F50</color>
+    <color name="vq_primary_light">#1C1E6F50</color>
+    <color name="vq_secondary">#2B6662</color>
+    <color name="vq_secondary_light">#1A2B6662</color>
+    <color name="vq_text_primary">#1C1917</color>
+    <color name="vq_text_secondary">#57534E</color>
 </resources>

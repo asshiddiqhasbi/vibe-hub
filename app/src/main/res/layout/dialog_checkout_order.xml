@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="4dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_input_dark"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <TextView
+            android:id="@+id/tvDialogOrderItems"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="3dp"
+            android:text="2x Es Kopi Susu Gula Aren"
+            android:textColor="@color/vh_text_primary"
+            android:textSize="13.5sp" />
+
+        <TextView
+            android:id="@+id/tvDialogOrderTotal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Total: Rp 48.000"
+            android:textColor="@color/vh_accent_green"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_pill_amber"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="7dp"
+        android:text="Bonus: +1 Token Priority Request Lagu setelah memesan"
+        android:textColor="@color/vh_accent_amber"
+        android:textSize="11.5sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="CATATAN PESANAN (OPSIONAL)"
+        android:textColor="@color/vh_text_muted"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/etDialogOrderNotes"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_input_dark"
+        android:hint="Contoh: Less sugar, es terpisah"
+        android:inputType="text"
+        android:maxLines="2"
+        android:paddingHorizontal="14dp"
+        android:textColor="@color/vh_text_primary"
+        android:textColorHint="@color/vh_text_muted"
+        android:textSize="13.5sp" />
+</LinearLayout>

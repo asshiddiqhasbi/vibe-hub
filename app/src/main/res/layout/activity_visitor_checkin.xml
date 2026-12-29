@@ -49,10 +49,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
             app:cardBackgroundColor="@color/vh_surface"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="4dp"
-            app:strokeColor="#2E3D48"
-            app:strokeWidth="1.2dp">
+            app:cardCornerRadius="22dp"
+            app:cardElevation="2dp"
+            app:strokeColor="@color/vh_stroke"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -109,14 +109,14 @@
                     android:insetBottom="0dp"
                     android:text="Buka Kamera Scan QR"
                     android:textAllCaps="false"
-                    android:textColor="#0A120E"
+                    android:textColor="@color/vh_on_accent"
                     android:textSize="14.5sp"
                     android:textStyle="bold"
-                    app:cornerRadius="26dp"
+                    app:cornerRadius="14dp"
                     app:icon="@drawable/ic_qr_code"
                     app:iconGravity="textStart"
                     app:iconPadding="8dp"
-                    app:iconTint="#0A120E" />
+                    app:iconTint="@color/vh_on_accent" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnUploadQr"

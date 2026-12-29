@@ -13,10 +13,10 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="32dp">
+        android:paddingTop="18dp"
+        android:paddingBottom="30dp">
 
-        <!-- Top Bar: Brand Mark + Pro Badge + Info -->
+        <!-- Top Bar: Brand Mark + Theme Switch + Info -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -24,20 +24,20 @@
             android:orientation="horizontal">
 
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 app:cardBackgroundColor="@color/vh_accent_green_soft"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
-                app:strokeColor="@color/vh_accent_green"
+                app:strokeColor="@color/vh_accent_green_stroke"
                 app:strokeWidth="1dp">
 
                 <ImageView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:contentDescription="Logo VibeHub"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_headset"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_cafe_menu"
                     app:tint="@color/vh_accent_green" />
             </com.google.android.material.card.MaterialCardView>
 
@@ -59,11 +59,21 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CAFE JUKEBOX &amp; HOST SYSTEM"
-                    android:textColor="@color/vh_accent_green"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
+                    android:text="Smart Cafe &amp; Jukebox"
+                    android:textColor="@color/vh_text_muted"
+                    android:textSize="11.5sp" />
             </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnToggleTheme"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pill_dark"
+                android:contentDescription="Ganti Tema Siang / Malam"
+                android:padding="9dp"
+                android:src="@drawable/ic_theme_moon"
+                app:tint="@color/vh_text_primary" />
 
             <ImageButton
                 android:id="@+id/btnAboutApp"
@@ -76,52 +86,64 @@
                 app:tint="@color/vh_text_secondary" />
         </LinearLayout>
 
-        <!-- Editorial Hero Headline -->
+        <!-- Editorial Cafe Hero -->
         <TextView
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
-            android:lineSpacingExtra="2dp"
-            android:text="Kendalikan\nMusik Kafe."
-            android:textColor="@color/vh_text_primary"
-            android:textSize="36sp"
+            android:layout_marginTop="34dp"
+            android:background="@drawable/bg_pill_amber"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="4dp"
+            android:text="COFFEE • MENU • LIVE JUKEBOX"
+            android:textColor="@color/vh_accent_amber"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
+            android:lineSpacingExtra="2dp"
+            android:text="Pesan Kopi &amp;\nAtur Musik Meja."
+            android:textColor="@color/vh_text_primary"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
             android:lineSpacingExtra="5dp"
-            android:text="Pilih mode akses perangkat ini untuk mulai meminta lagu dari meja atau memutar audio di speaker kafe."
+            android:text="Satu ekosistem kafe terintegrasi untuk memesan menu dari meja, mengirim lagu ke speaker, dan mengelola antrean barista."
             android:textColor="@color/vh_text_secondary"
-            android:textSize="14.5sp" />
+            android:textSize="14sp" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:minHeight="40dp" />
+            android:minHeight="32dp" />
 
         <!-- ==================== ROLE 1: PENGUNJUNG ==================== -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardModePengunjung"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="14dp"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"
             app:cardBackgroundColor="@color/vh_surface"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="4dp"
-            app:strokeColor="#2E3C40"
-            app:strokeWidth="1.2dp">
+            app:cardCornerRadius="20dp"
+            app:cardElevation="2dp"
+            app:strokeColor="@color/vh_stroke"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="22dp">
+                android:padding="20dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -130,10 +152,10 @@
                     android:orientation="horizontal">
 
                     <com.google.android.material.card.MaterialCardView
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         app:cardBackgroundColor="@color/vh_accent_green_soft"
-                        app:cardCornerRadius="16dp"
+                        app:cardCornerRadius="14dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp">
 
@@ -142,7 +164,7 @@
                             android:layout_height="match_parent"
                             android:contentDescription="Pengunjung"
                             android:padding="12dp"
-                            android:src="@drawable/ic_nav_queue"
+                            android:src="@drawable/ic_qr_code"
                             app:tint="@color/vh_accent_green" />
                     </com.google.android.material.card.MaterialCardView>
 
@@ -158,33 +180,33 @@
                             android:layout_height="wrap_content"
                             android:text="Pengunjung Kafe"
                             android:textColor="@color/vh_text_primary"
-                            android:textSize="18sp"
+                            android:textSize="17.5sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:text="Scan QR meja, request lagu, dan vote antrean live"
+                            android:layout_marginTop="2dp"
+                            android:text="Scan QR meja, pesan kopi, dan request lagu"
                             android:textColor="@color/vh_text_secondary"
-                            android:textSize="13sp" />
+                            android:textSize="12.5sp" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnMasukPengunjung"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="18dp"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="16dp"
                     android:backgroundTint="@color/vh_accent_green"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:text="Scan QR / Check-In Meja →"
                     android:textAllCaps="false"
-                    android:textColor="#0B120E"
-                    android:textSize="14.5sp"
+                    android:textColor="@color/vh_on_accent"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    app:cornerRadius="26dp" />
+                    app:cornerRadius="14dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -193,21 +215,21 @@
             android:id="@+id/cardModeBarista"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
+            android:layout_marginBottom="12dp"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"
             app:cardBackgroundColor="@color/vh_surface"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="4dp"
-            app:strokeColor="#3A2E4C"
-            app:strokeWidth="1.2dp">
+            app:cardCornerRadius="20dp"
+            app:cardElevation="2dp"
+            app:strokeColor="@color/vh_stroke"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="22dp">
+                android:padding="20dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -216,10 +238,10 @@
                     android:orientation="horizontal">
 
                     <com.google.android.material.card.MaterialCardView
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         app:cardBackgroundColor="@color/vh_accent_purple_soft"
-                        app:cardCornerRadius="16dp"
+                        app:cardCornerRadius="14dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp">
 
@@ -244,34 +266,34 @@
                             android:layout_height="wrap_content"
                             android:text="Barista &amp; Speaker Host"
                             android:textColor="@color/vh_text_primary"
-                            android:textSize="18sp"
+                            android:textSize="17.5sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:text="Pemutar audio kafe dan kontrol antrean masuk"
+                            android:layout_marginTop="2dp"
+                            android:text="Kelola pesanan meja, menu kafe, dan pemutar musik"
                             android:textColor="@color/vh_text_secondary"
-                            android:textSize="13sp" />
+                            android:textSize="12.5sp" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnMasukBarista"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="18dp"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="16dp"
                     android:backgroundTint="@color/vh_surface_alt"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:text="Login Barista →"
                     android:textAllCaps="false"
                     android:textColor="@color/vh_text_primary"
-                    android:textSize="14.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    app:cornerRadius="26dp"
-                    app:strokeColor="@color/vh_stroke_focus"
+                    app:cornerRadius="14dp"
+                    app:strokeColor="@color/vh_stroke"
                     app:strokeWidth="1dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

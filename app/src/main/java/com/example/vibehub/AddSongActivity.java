@@ -49,9 +49,10 @@ public class AddSongActivity extends AppCompatActivity {
         String[] genres = new String[]{"Indo Pop", "Indie", "Akustik", "Chill / R&B"};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 this,
-                android.R.layout.simple_spinner_dropdown_item,
+                R.layout.item_spinner_dark,
                 genres
         );
+        adapter.setDropDownViewResource(R.layout.item_spinner_dropdown_dark);
         spinnerAddSongGenre.setAdapter(adapter);
     }
 

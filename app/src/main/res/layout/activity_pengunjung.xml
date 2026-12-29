@@ -65,29 +65,15 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_badge_live"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="5dp">
-
-            <View
-                android:layout_width="6dp"
-                android:layout_height="6dp"
-                android:background="@drawable/bg_btn_gradient_green" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:text="Live Kafe"
-                android:textColor="@color/vh_accent_green"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <ImageButton
+            android:id="@+id/btnPengunjungTheme"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_pill_dark"
+            android:contentDescription="Ganti Tema Siang / Malam"
+            android:padding="8dp"
+            android:src="@drawable/ic_theme_moon"
+            app:tint="@color/vh_text_primary" />
 
         <TextView
             android:id="@+id/btnVisitorLogout"
@@ -307,7 +293,7 @@
                     android:layout_marginTop="12dp"
                     android:max="100"
                     android:progress="35"
-                    android:progressBackgroundTint="#2A2A38"
+                    android:progressBackgroundTint="@color/vh_stroke"
                     android:progressTint="@color/vh_accent_green" />
 
                 <LinearLayout
@@ -700,7 +686,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="2 item di keranjang"
-                            android:textColor="#07180D"
+                            android:textColor="#DDFFFFFF"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
 
@@ -709,7 +695,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Rp 48.000"
-                            android:textColor="#041108"
+                            android:textColor="@color/vh_on_accent"
                             android:textSize="16sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -724,7 +710,7 @@
                         android:paddingHorizontal="16dp"
                         android:paddingVertical="9dp"
                         android:text="Pesan Sekarang →"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/vh_text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>

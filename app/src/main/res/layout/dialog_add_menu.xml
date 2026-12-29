@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="4dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="NAMA MENU"
+        android:textColor="@color/vh_text_muted"
+        android:textSize="10.5sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/etDialogMenuName"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="5dp"
+        android:background="@drawable/bg_input_dark"
+        android:hint="Contoh: Hazelnut Oat Latte"
+        android:inputType="textCapWords"
+        android:maxLines="1"
+        android:paddingHorizontal="14dp"
+        android:textColor="@color/vh_text_primary"
+        android:textColorHint="@color/vh_text_muted"
+        android:textSize="13.5sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="KATEGORI"
+        android:textColor="@color/vh_text_muted"
+        android:textSize="10.5sp"
+        android:textStyle="bold" />
+
+    <Spinner
+        android:id="@+id/spDialogMenuCategory"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="5dp"
+        android:background="@drawable/bg_input_dark"
+        android:paddingHorizontal="12dp"
+        android:popupBackground="@color/vh_surface_alt" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="HARGA (RUPIAH)"
+        android:textColor="@color/vh_text_muted"
+        android:textSize="10.5sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/etDialogMenuPrice"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="5dp"
+        android:background="@drawable/bg_input_dark"
+        android:hint="Contoh: 28000"
+        android:inputType="number"
+        android:maxLines="1"
+        android:paddingHorizontal="14dp"
+        android:textColor="@color/vh_text_primary"
+        android:textColorHint="@color/vh_text_muted"
+        android:textSize="13.5sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="DESKRIPSI SINGKAT"
+        android:textColor="@color/vh_text_muted"
+        android:textSize="10.5sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/etDialogMenuDesc"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="5dp"
+        android:background="@drawable/bg_input_dark"
+        android:hint="Contoh: Espresso lembut dengan susu oat"
+        android:inputType="text"
+        android:maxLines="2"
+        android:paddingHorizontal="14dp"
+        android:textColor="@color/vh_text_primary"
+        android:textColorHint="@color/vh_text_muted"
+        android:textSize="13.5sp" />
+</LinearLayout>

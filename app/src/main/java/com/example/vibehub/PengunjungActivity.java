@@ -91,7 +91,7 @@ public class PengunjungActivity extends AppCompatActivity {
     private boolean keepAudioOnNextStop = false;
 
     // Header
-    private ImageButton btnBackRole;
+    private ImageButton btnBackRole, btnPengunjungTheme;
     private TextView tvHeaderTableInfo, btnVisitorLogout, bannerRequestClosed;
     private boolean isAcceptingRequests = true;
 
@@ -375,6 +375,7 @@ public class PengunjungActivity extends AppCompatActivity {
 
     private void initViews() {
         btnBackRole = findViewById(R.id.btnBackRole);
+        btnPengunjungTheme = findViewById(R.id.btnPengunjungTheme);
         tvHeaderTableInfo = findViewById(R.id.tvHeaderTableInfo);
         btnVisitorLogout = findViewById(R.id.btnVisitorLogout);
         bannerRequestClosed = findViewById(R.id.bannerRequestClosed);
@@ -525,6 +526,11 @@ public class PengunjungActivity extends AppCompatActivity {
 
     private void setupListeners() {
         btnBackRole.setOnClickListener(v -> finish());
+        if (btnPengunjungTheme != null) {
+            btnPengunjungTheme.setImageResource(
+                    ThemeHelper.isDarkActive(this) ? R.drawable.ic_theme_sun : R.drawable.ic_theme_moon);
+            btnPengunjungTheme.setOnClickListener(v -> ThemeHelper.toggleTheme(this));
+        }
 
         tvHeaderTableInfo.setOnClickListener(v ->
                 startActivity(new Intent(PengunjungActivity.this, VisitorCheckInActivity.class)));
@@ -724,15 +730,20 @@ public class PengunjungActivity extends AppCompatActivity {
                     public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
                         ivNpCover.setImageBitmap(resource);
                         Palette.from(resource).generate(palette -> {
-                            if (palette == null) return;
-                            int dominant = palette.getDarkVibrantColor(
-                                    palette.getDarkMutedColor(Color.parseColor("#132A2E")));
-                            int blended = ColorUtils.blendARGB(dominant, Color.parseColor("#17171F"), 0.42f);
+                            if (palette == null || isFinishing()) return;
+                            boolean isDark = ThemeHelper.isDarkActive(PengunjungActivity.this);
+                            int surfaceBase = ContextCompat.getColor(PengunjungActivity.this, R.color.vh_surface);
+                            int strokeCol = ContextCompat.getColor(PengunjungActivity.this, R.color.vh_np_stroke);
+                            int sample = isDark
+                                    ? palette.getDarkVibrantColor(palette.getDarkMutedColor(surfaceBase))
+                                    : palette.getLightVibrantColor(palette.getVibrantColor(surfaceBase));
+                            int blended = ColorUtils.blendARGB(sample, surfaceBase, isDark ? 0.45f : 0.82f);
                             GradientDrawable grad = new GradientDrawable(
                                     GradientDrawable.Orientation.TL_BR,
-                                    new int[]{blended, Color.parseColor("#17171F")}
+                                    new int[]{blended, surfaceBase}
                             );
                             grad.setCornerRadius(44f);
+                            grad.setStroke(3, strokeCol);
                             layoutNowPlayingBg.setBackground(grad);
                         });
                     }
@@ -1090,16 +1101,16 @@ public class PengunjungActivity extends AppCompatActivity {
         final String myName = prefs.getString(KEY_USER_NAME, "Tamu " + myTable);
         NumberFormat nf = NumberFormat.getInstance(new Locale("id", "ID"));
 
-        EditText etOrderNotes = new EditText(this);
-        etOrderNotes.setHint("Catatan pesanan (opsional, misal: less sugar / es terpisah)");
-        etOrderNotes.setTextColor(ContextCompat.getColor(this, R.color.vh_text_primary));
-        etOrderNotes.setHintTextColor(ContextCompat.getColor(this, R.color.vh_text_muted));
-        etOrderNotes.setPadding(44, 28, 44, 28);
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_checkout_order, null);
+        TextView tvItems = dialogView.findViewById(R.id.tvDialogOrderItems);
+        TextView tvTotal = dialogView.findViewById(R.id.tvDialogOrderTotal);
+        EditText etOrderNotes = dialogView.findViewById(R.id.etDialogOrderNotes);
+        tvItems.setText(summary);
+        tvTotal.setText("Total: Rp " + nf.format(finalTotal));
 
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Konfirmasi Pesanan (" + myTable + ")")
-                .setMessage(summary + "\n\nTotal: Rp " + nf.format(finalTotal) + "\nPesanan akan langsung dikirim ke Barista.")
-                .setView(etOrderNotes)
+                .setView(dialogView)
                 .setPositiveButton("Kirim Pesanan", (dialog, which) -> {
                     String notes = etOrderNotes.getText().toString().trim();
                     String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());

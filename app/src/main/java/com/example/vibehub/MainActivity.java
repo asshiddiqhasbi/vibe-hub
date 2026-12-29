@@ -17,13 +17,16 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton btnMasukPengunjung;
     private MaterialButton btnMasukBarista;
     private ImageButton btnAboutApp;
+    private ImageButton btnToggleTheme;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeHelper.applySavedTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
         initViews();
+        updateThemeIcon();
         setupListeners();
     }
 
@@ -31,6 +34,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         updateSessionButtons();
+        updateThemeIcon();
     }
 
     private void initViews() {
@@ -39,22 +43,32 @@ public class MainActivity extends AppCompatActivity {
         btnMasukPengunjung = findViewById(R.id.btnMasukPengunjung);
         btnMasukBarista = findViewById(R.id.btnMasukBarista);
         btnAboutApp = findViewById(R.id.btnAboutApp);
+        btnToggleTheme = findViewById(R.id.btnToggleTheme);
+    }
+
+    private void updateThemeIcon() {
+        if (btnToggleTheme != null) {
+            boolean isDark = ThemeHelper.isDarkActive(this);
+            btnToggleTheme.setImageResource(isDark ? R.drawable.ic_theme_sun : R.drawable.ic_theme_moon);
+        }
     }
 
     private void updateSessionButtons() {
         SharedPreferences prefs = getSharedPreferences(PengunjungActivity.PREFS_NAME, MODE_PRIVATE);
         boolean isBaristaLoggedIn = prefs.getBoolean(BaristaLoginActivity.KEY_BARISTA_LOGGED_IN, false);
-        btnMasukBarista.setText(isBaristaLoggedIn ? "Buka Kontrol Barista →" : "Login Barista →");
+        btnMasukBarista.setText(isBaristaLoggedIn ? "Buka Konsol Barista →" : "Login Barista →");
     }
 
     private void setupListeners() {
+        if (btnToggleTheme != null) {
+            btnToggleTheme.setOnClickListener(v -> ThemeHelper.toggleTheme(this));
+        }
         btnAboutApp.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, AboutActivity.class)));
-        // Mode Pengunjung Action
+
         btnMasukPengunjung.setOnClickListener(v -> masukModePengunjung());
         cardModePengunjung.setOnClickListener(v -> masukModePengunjung());
 
-        // Mode Barista Action
         btnMasukBarista.setOnClickListener(v -> masukModeBarista());
         cardModeBarista.setOnClickListener(v -> masukModeBarista());
     }

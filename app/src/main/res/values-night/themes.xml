@@ -1,16 +1,23 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme for Night mode -->
+    <!-- Base application theme: Evening Espresso Lounge (Dark Mode) -->
     <style name="Base.Theme.VibeHub" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/vh_bg</item>
         <item name="android:statusBarColor">@color/vh_bg</item>
-        <item name="android:navigationBarColor">@color/vh_bg</item>
+        <item name="android:navigationBarColor">@color/vh_surface</item>
+        <item name="android:windowLightStatusBar">false</item>
+
         <item name="android:fontFamily">@font/plus_jakarta_sans</item>
         <item name="fontFamily">@font/plus_jakarta_sans</item>
+
         <item name="colorPrimary">@color/vh_accent_green</item>
-        <item name="colorSecondary">@color/vh_accent_cyan</item>
+        <item name="colorOnPrimary">@color/vh_on_accent</item>
+        <item name="colorSecondary">@color/vh_accent_amber</item>
         <item name="colorTertiary">@color/vh_accent_purple</item>
         <item name="colorSurface">@color/vh_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/vh_surface</item>
         <item name="colorOnSurface">@color/vh_text_primary</item>
+        <item name="android:textColorPrimary">@color/vh_text_primary</item>
+        <item name="android:textColorSecondary">@color/vh_text_secondary</item>
     </style>
 
     <style name="VibeHub.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
