@@ -130,18 +130,8 @@ public final class QrisPaymentHelper {
         new MaterialAlertDialogBuilder(context)
                 .setTitle("Struk Digital VibeHub")
                 .setView(view)
-                .setNeutralButton("Bagikan Struk", (d, which) -> {
-                    String shareText = "STRUK VIBEHUB ROASTERY (" + order.getOrderCode() + ")\n"
-                            + "Meja: " + order.getTableNumber() + " (" + order.getCustomerName() + ")\n"
-                            + "Pembayaran: " + order.getPaymentBadgeLabel() + "\n"
-                            + "Status: " + order.getStatusLabel() + "\n\n"
-                            + "Pesanan:\n" + (order.getItemsSummary() != null ? order.getItemsSummary().replace(", ", "\n") : "-")
-                            + "\nTotal: " + order.getFormattedTotal();
-                    Intent sendIntent = new Intent(Intent.ACTION_SEND);
-                    sendIntent.putExtra(Intent.EXTRA_TEXT, shareText);
-                    sendIntent.setType("text/plain");
-                    context.startActivity(Intent.createChooser(sendIntent, "Bagikan Struk Pesanan"));
-                })
+                .setNeutralButton("Bagikan Struk (PNG)", (d, which) ->
+                        ShareImageExporter.shareOrderReceiptPng(context, order))
                 .setPositiveButton("Tutup", null)
                 .show();
     }

@@ -55,6 +55,7 @@ import com.example.vibehub.adapter.BaristaMenuAdapter;
 import com.example.vibehub.adapter.BaristaOrderAdapter;
 import com.example.vibehub.adapter.BaristaQueueAdapter;
 import com.example.vibehub.database.FirebaseRepository;
+import com.example.vibehub.database.ShareImageExporter;
 import com.example.vibehub.database.YouTubePlayerController;
 import com.example.vibehub.model.CafeOrderModel;
 import com.example.vibehub.model.MenuItemModel;
@@ -1003,23 +1004,19 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private void exportShiftReport() {
         refreshAnalyticsUI();
         String timestamp = new SimpleDateFormat("dd MMM yyyy, HH:mm", new Locale("id", "ID")).format(new Date());
-        String report = "LAPORAN SHIFT OPERASIONAL VIBEHUB\n"
-                + "Waktu Cetak: " + timestamp + "\n\n"
-                + "1. RINGKASAN OMZET KAFE\n"
-                + "- Total Omzet: " + tvAnalyticsTotalRevenue.getText() + "\n"
-                + "- Rincian: " + tvAnalyticsQrisSummary.getText() + "\n"
-                + "- Volume Pesanan: " + tvAnalyticsOrdersMetric.getText() + " (" + tvAnalyticsOrdersSub.getText() + ")\n\n"
-                + "2. TOP MENU TERLARIS\n"
-                + tvAnalyticsTopMenus.getText() + "\n\n"
-                + "3. INTERAKSI JUKEBOX & MUSIK\n"
-                + "- Aktivitas: " + tvAnalyticsSongsMetric.getText() + " (" + tvAnalyticsSongsSub.getText() + ")\n"
-                + "- " + tvAnalyticsActiveTables.getText() + "\n"
-                + "Top Lagu Pengunjung:\n" + tvAnalyticsTopSongs.getText();
-
-        Intent sendIntent = new Intent(Intent.ACTION_SEND);
-        sendIntent.putExtra(Intent.EXTRA_TEXT, report);
-        sendIntent.setType("text/plain");
-        startActivity(Intent.createChooser(sendIntent, "Bagikan Laporan Shift Barista"));
+        ShareImageExporter.ShiftReportData data = new ShareImageExporter.ShiftReportData(
+                timestamp,
+                tvAnalyticsTotalRevenue != null ? tvAnalyticsTotalRevenue.getText().toString() : "Rp 0",
+                tvAnalyticsQrisSummary != null ? tvAnalyticsQrisSummary.getText().toString() : "-",
+                tvAnalyticsOrdersMetric != null ? tvAnalyticsOrdersMetric.getText().toString() : "0 Pesanan",
+                tvAnalyticsOrdersSub != null ? tvAnalyticsOrdersSub.getText().toString() : "-",
+                tvAnalyticsSongsMetric != null ? tvAnalyticsSongsMetric.getText().toString() : "0 Lagu",
+                tvAnalyticsSongsSub != null ? tvAnalyticsSongsSub.getText().toString() : "-",
+                tvAnalyticsTopMenus != null ? tvAnalyticsTopMenus.getText().toString() : "-",
+                tvAnalyticsTopSongs != null ? tvAnalyticsTopSongs.getText().toString() : "-",
+                tvAnalyticsActiveTables != null ? tvAnalyticsActiveTables.getText().toString() : "-"
+        );
+        ShareImageExporter.shareShiftReportPng(this, data);
     }
 
     private void updateOrdersBadge(int waitingCount) {
