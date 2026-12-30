@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -32,20 +32,155 @@
                 android:src="@drawable/ic_arrow_back"
                 app:tint="@color/vh_text_primary" />
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
-                android:text="Tambah Lagu ke Katalog"
-                android:textColor="@color/vh_text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Tambah ke Katalog Kafe"
+                    android:textColor="@color/vh_text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Cari dari YouTube lalu ketuk + untuk menyimpan"
+                    android:textColor="@color/vh_text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
+        <!-- Primary: YouTube 1-Click Search Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="18dp"
+            app:cardBackgroundColor="@color/vh_surface"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/vh_stroke"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="GENRE LABEL KATALOG"
+                    android:textColor="@color/vh_accent_purple"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/spinnerAddSongGenre"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_input_dark"
+                    android:paddingHorizontal="12dp"
+                    android:popupBackground="@color/vh_surface_alt" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="CARI LAGU YOUTUBE (OTOMATIS COVER &amp; DURASI)"
+                    android:textColor="@color/vh_accent_green"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_input_dark"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="Cari YouTube"
+                        android:src="@drawable/ic_search"
+                        app:tint="@color/vh_text_muted" />
+
+                    <EditText
+                        android:id="@+id/etAddSongYtQuery"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:hint="Ketik judul lagu, artis, atau tempel link..."
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:textColor="@color/vh_text_primary"
+                        android:textColorHint="@color/vh_text_muted"
+                        android:textSize="13.5sp" />
+
+                    <ProgressBar
+                        android:id="@+id/progressAddSongYt"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:indeterminateTint="@color/vh_accent_green"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvAddSongYtHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:paddingVertical="14dp"
+                    android:text="Ketik minimal 2 huruf untuk mencari lagu YouTube.\nKetuk lagu untuk langsung menambahkan ke katalog kafe."
+                    android:textColor="@color/vh_text_muted"
+                    android:textSize="12sp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvAddSongYtResults"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:nestedScrollingEnabled="false"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Toggle Manual Advanced Input (Optional) -->
+        <TextView
+            android:id="@+id/btnToggleManualSong"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:padding="8dp"
+            android:text="Butuh input link MP3 manual? Ketuk di sini ↓"
+            android:textColor="@color/vh_text_muted"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardManualSongForm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:visibility="gone"
             app:cardBackgroundColor="@color/vh_surface"
             app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
@@ -58,82 +193,38 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="JUDUL LAGU"
-                    android:textColor="@color/vh_accent_purple"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
                 <EditText
                     android:id="@+id/etAddSongTitle"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
-                    android:layout_marginTop="6dp"
                     android:background="@drawable/bg_input_dark"
-                    android:hint="Contoh: Sialan"
+                    android:hint="Judul Lagu"
                     android:inputType="text"
                     android:paddingHorizontal="12dp"
                     android:textColor="@color/vh_text_primary"
                     android:textColorHint="@color/vh_text_muted"
                     android:textSize="13.5sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="ARTIS / PENYANYI"
-                    android:textColor="@color/vh_accent_purple"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
 
                 <EditText
                     android:id="@+id/etAddSongArtist"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_input_dark"
-                    android:hint="Contoh: Juicy Luicy"
+                    android:hint="Artis / Penyanyi"
                     android:inputType="text"
                     android:paddingHorizontal="12dp"
                     android:textColor="@color/vh_text_primary"
                     android:textColorHint="@color/vh_text_muted"
                     android:textSize="13.5sp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="GENRE MUSIK"
-                    android:textColor="@color/vh_accent_purple"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <Spinner
-                    android:id="@+id/spinnerAddSongGenre"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/bg_input_dark"
-                    android:paddingHorizontal="12dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="DURASI (DETIK)"
-                    android:textColor="@color/vh_accent_purple"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
                 <EditText
                     android:id="@+id/etAddSongDuration"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_input_dark"
-                    android:hint="Contoh: 210 (3 menit 30 detik)"
+                    android:hint="Durasi detik (default 210)"
                     android:inputType="number"
                     android:paddingHorizontal="12dp"
                     android:text="210"
@@ -141,44 +232,26 @@
                     android:textColorHint="@color/vh_text_muted"
                     android:textSize="13.5sp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="URL COVER ALBUM (OPSIONAL)"
-                    android:textColor="@color/vh_text_muted"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
                 <EditText
                     android:id="@+id/etAddSongCoverUrl"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_input_dark"
-                    android:hint="https://res.cloudinary.com/..."
+                    android:hint="URL Cover Album (opsional)"
                     android:inputType="textUri"
                     android:paddingHorizontal="12dp"
                     android:textColor="@color/vh_text_primary"
                     android:textColorHint="@color/vh_text_muted"
                     android:textSize="13sp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="URL AUDIO MP3 (OPSIONAL)"
-                    android:textColor="@color/vh_text_muted"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
                 <EditText
                     android:id="@+id/etAddSongAudioUrl"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_input_dark"
-                    android:hint="https://res.cloudinary.com/..."
+                    android:hint="URL Audio MP3 (opsional)"
                     android:inputType="textUri"
                     android:paddingHorizontal="12dp"
                     android:textColor="@color/vh_text_primary"
@@ -188,17 +261,19 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSaveNewSong"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="22dp"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="14dp"
                     android:background="@drawable/bg_btn_gradient_purple"
-                    android:text="Simpan ke Katalog Kafe"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Simpan Lagu Manual"
                     android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="14.5sp"
+                    android:textColor="@color/vh_on_accent"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     app:backgroundTint="@null"
                     app:cornerRadius="14dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

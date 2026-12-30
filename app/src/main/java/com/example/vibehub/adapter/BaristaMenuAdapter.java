@@ -1,7 +1,9 @@
 package com.example.vibehub.adapter;
 
 import android.content.Context;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -61,9 +63,21 @@ public class BaristaMenuAdapter extends RecyclerView.Adapter<BaristaMenuAdapter.
                 context, avail ? R.color.vh_accent_green : R.color.vh_danger));
 
         if (item.getImageUrl() != null && !item.getImageUrl().trim().isEmpty()) {
+            String img = item.getImageUrl().trim();
             holder.ivBaristaMenuThumb.setVisibility(View.VISIBLE);
             holder.tvBaristaMenuInitial.setVisibility(View.GONE);
-            Glide.with(context).load(item.getImageUrl()).centerCrop().into(holder.ivBaristaMenuThumb);
+            if (img.startsWith("data:image")) {
+                try {
+                    String b64 = img.substring(img.indexOf(",") + 1);
+                    byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                    holder.ivBaristaMenuThumb.setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
+                } catch (Exception e) {
+                    holder.ivBaristaMenuThumb.setVisibility(View.GONE);
+                    holder.tvBaristaMenuInitial.setVisibility(View.VISIBLE);
+                }
+            } else {
+                Glide.with(context).load(img).centerCrop().into(holder.ivBaristaMenuThumb);
+            }
         } else {
             holder.ivBaristaMenuThumb.setVisibility(View.GONE);
             holder.tvBaristaMenuInitial.setVisibility(View.VISIBLE);

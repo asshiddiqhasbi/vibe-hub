@@ -1,7 +1,9 @@
 package com.example.vibehub.adapter;
 
 import android.content.Context;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -63,9 +65,21 @@ public class CafeMenuAdapter extends RecyclerView.Adapter<CafeMenuAdapter.MenuVi
         holder.tvMenuPrice.setText(item.getFormattedPrice());
 
         if (item.getImageUrl() != null && !item.getImageUrl().trim().isEmpty()) {
+            String img = item.getImageUrl().trim();
             holder.ivMenuThumb.setVisibility(View.VISIBLE);
             holder.tvMenuInitial.setVisibility(View.GONE);
-            Glide.with(context).load(item.getImageUrl()).centerCrop().into(holder.ivMenuThumb);
+            if (img.startsWith("data:image")) {
+                try {
+                    String b64 = img.substring(img.indexOf(",") + 1);
+                    byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                    holder.ivMenuThumb.setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
+                } catch (Exception e) {
+                    holder.ivMenuThumb.setVisibility(View.GONE);
+                    holder.tvMenuInitial.setVisibility(View.VISIBLE);
+                }
+            } else {
+                Glide.with(context).load(img).centerCrop().into(holder.ivMenuThumb);
+            }
         } else {
             holder.ivMenuThumb.setVisibility(View.GONE);
             holder.tvMenuInitial.setVisibility(View.VISIBLE);

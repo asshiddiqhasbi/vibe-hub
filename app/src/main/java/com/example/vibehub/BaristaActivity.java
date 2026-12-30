@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -19,6 +20,7 @@ import android.os.IBinder;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.InputType;
+import android.util.Base64;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.webkit.WebView;
@@ -33,6 +35,8 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -58,6 +62,7 @@ import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.example.vibehub.model.TableCallModel;
+import com.example.vibehub.view.SquareCropImageView;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
@@ -66,6 +71,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.firebase.database.ValueEventListener;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -96,6 +103,14 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private String activeBaristaReactionKey = null;
     private BaristaAudioService audioService;
     private boolean isBound = false;
+
+    // Upload & Crop Foto Menu Kafe
+    private String pendingMenuPhotoBase64 = "";
+    private ImageView activeDialogMenuPreview;
+    private ImageView activeDialogMenuPlaceholder;
+    private TextView activeDialogPhotoStatus;
+    private final ActivityResultLauncher<String> menuPhotoPickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), this::openMenuPhotoCropDialog);
 
     // Tabs
     private NestedScrollView tabBaristaPlayer;
@@ -1102,11 +1117,19 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     }
 
     private void showAddMenuDialog() {
+        pendingMenuPhotoBase64 = "";
         View dialogView = getLayoutInflater().inflate(R.layout.dialog_add_menu, null);
         EditText etName = dialogView.findViewById(R.id.etDialogMenuName);
         Spinner spCategory = dialogView.findViewById(R.id.spDialogMenuCategory);
         EditText etPrice = dialogView.findViewById(R.id.etDialogMenuPrice);
         EditText etDesc = dialogView.findViewById(R.id.etDialogMenuDesc);
+
+        activeDialogMenuPreview = dialogView.findViewById(R.id.ivDialogMenuPreview);
+        activeDialogMenuPlaceholder = dialogView.findViewById(R.id.ivDialogMenuPlaceholder);
+        activeDialogPhotoStatus = dialogView.findViewById(R.id.tvDialogPhotoStatus);
+        MaterialButton btnPickMenuPhoto = dialogView.findViewById(R.id.btnPickMenuPhoto);
+
+        btnPickMenuPhoto.setOnClickListener(v -> menuPhotoPickerLauncher.launch("image/*"));
 
         String[] cats = new String[]{"Coffee", "Non-Coffee", "Snack", "Main Course"};
         ArrayAdapter<String> catAdapter = new ArrayAdapter<>(this, R.layout.item_spinner_dark, cats);
@@ -1138,15 +1161,84 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                             cat,
                             price,
                             desc.isEmpty() ? "Menu spesial kafe VibeHub" : desc,
-                            "",
+                            pendingMenuPhotoBase64,
                             "#B45309",
                             true
                     );
                     firebaseRepo.addMenuItem(newItem);
+                    pendingMenuPhotoBase64 = "";
                     Toast.makeText(this, "Menu \"" + name + "\" ditambahkan!", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Batal", (d, w) -> pendingMenuPhotoBase64 = "")
+                .show();
+    }
+
+    private void openMenuPhotoCropDialog(@Nullable Uri uri) {
+        if (uri == null) return;
+        Bitmap source = decodeScaledBitmap(uri, 1080);
+        if (source == null) {
+            Toast.makeText(this, "Gagal membaca file gambar", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        View cropDialogView = getLayoutInflater().inflate(R.layout.dialog_crop_image, null);
+        SquareCropImageView cropView = cropDialogView.findViewById(R.id.squareCropView);
+        cropView.setImageBitmap(source);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Sesuaikan Foto Menu (1:1)")
+                .setView(cropDialogView)
+                .setPositiveButton("Terapkan Crop", (d, w) -> {
+                    Bitmap cropped = cropView.getCroppedBitmap(360);
+                    if (cropped == null) {
+                        Toast.makeText(this, "Gagal memotong gambar", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    cropped.compress(Bitmap.CompressFormat.JPEG, 72, baos);
+                    byte[] bytes = baos.toByteArray();
+                    pendingMenuPhotoBase64 = "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP);
+
+                    if (activeDialogMenuPreview != null) {
+                        activeDialogMenuPreview.setImageBitmap(cropped);
+                        activeDialogMenuPreview.setVisibility(View.VISIBLE);
+                    }
+                    if (activeDialogMenuPlaceholder != null) {
+                        activeDialogMenuPlaceholder.setVisibility(View.GONE);
+                    }
+                    if (activeDialogPhotoStatus != null) {
+                        int kb = Math.max(1, bytes.length / 1024);
+                        activeDialogPhotoStatus.setText("Foto 1:1 siap disimpan (" + kb + " KB)");
+                    }
                 })
                 .setNegativeButton("Batal", null)
                 .show();
+    }
+
+    @Nullable
+    private Bitmap decodeScaledBitmap(@NonNull Uri uri, int maxDim) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream is = getContentResolver().openInputStream(uri)) {
+                if (is == null) return null;
+                BitmapFactory.decodeStream(is, null, bounds);
+            }
+            int sampleSize = 1;
+            int w = bounds.outWidth;
+            int h = bounds.outHeight;
+            while (w / sampleSize > maxDim * 2 || h / sampleSize > maxDim * 2) {
+                sampleSize *= 2;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sampleSize;
+            try (InputStream is2 = getContentResolver().openInputStream(uri)) {
+                if (is2 == null) return null;
+                return BitmapFactory.decodeStream(is2, null, opts);
+            }
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private void filterBaristaCatalog() {

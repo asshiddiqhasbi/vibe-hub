@@ -75,7 +75,7 @@ public class FormRequestActivity extends AppCompatActivity {
 
     // Priority Bidding
     private MaterialCardView cardPriorityOption;
-    private LinearLayout rowBonusToken;
+    private LinearLayout rowBonusToken, layoutPaidBidOptions;
     private TextView tvBonusTokenLabel, btnBid5k, btnBid10k, btnBid20k, btnPayPriorityBid, tvBidPaidStatus;
     private MaterialSwitch switchUsePriority;
     private EditText etPriorityBidAmount;
@@ -136,6 +136,7 @@ public class FormRequestActivity extends AppCompatActivity {
 
         cardPriorityOption = findViewById(R.id.cardPriorityOption);
         rowBonusToken = findViewById(R.id.rowBonusToken);
+        layoutPaidBidOptions = findViewById(R.id.layoutPaidBidOptions);
         tvBonusTokenLabel = findViewById(R.id.tvBonusTokenLabel);
         switchUsePriority = findViewById(R.id.switchUsePriority);
         btnBid5k = findViewById(R.id.btnBid5k);
@@ -313,6 +314,13 @@ public class FormRequestActivity extends AppCompatActivity {
         } else {
             tvBidPaidStatus.setVisibility(View.GONE);
         }
+        updatePaidBidVisibility();
+    }
+
+    private void updatePaidBidVisibility() {
+        if (layoutPaidBidOptions == null) return;
+        boolean usingFreeToken = availablePriorityTokens > 0 && switchUsePriority.isChecked();
+        layoutPaidBidOptions.setVisibility(usingFreeToken ? View.GONE : View.VISIBLE);
     }
 
     private void selectBidPreset(int amount, TextView activeBtn) {
@@ -345,6 +353,7 @@ public class FormRequestActivity extends AppCompatActivity {
         btnBid5k.setOnClickListener(v -> selectBidPreset(5000, btnBid5k));
         btnBid10k.setOnClickListener(v -> selectBidPreset(10000, btnBid10k));
         btnBid20k.setOnClickListener(v -> selectBidPreset(20000, btnBid20k));
+        switchUsePriority.setOnCheckedChangeListener((buttonView, isChecked) -> updatePaidBidVisibility());
 
         btnPayPriorityBid.setOnClickListener(v -> {
             String rawBid = etPriorityBidAmount.getText().toString().trim();

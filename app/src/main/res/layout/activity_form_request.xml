@@ -349,6 +349,13 @@
                                 android:checked="true" />
                         </LinearLayout>
 
+                        <!-- Paid Bid Section (Tersembunyi otomatis saat Token Bonus ON) -->
+                        <LinearLayout
+                            android:id="@+id/layoutPaidBidOptions"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
                         <!-- Quick Bid Presets -->
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -438,6 +445,7 @@
                                 android:textColor="@color/vh_accent_amber"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
+                        </LinearLayout>
                         </LinearLayout>
 
                         <TextView
