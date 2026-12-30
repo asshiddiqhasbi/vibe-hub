@@ -285,6 +285,7 @@ public class FormRequestActivity extends AppCompatActivity {
                 }
 
                 newReq.setPriority(usePriority);
+                newReq.setSessionId(prefs.getString(PengunjungActivity.KEY_VISITOR_SESSION_ID, ""));
                 newReq.setCoverUrl(selectedSong.getCoverUrl());
                 newReq.setAudioUrl(selectedSong.getAudioUrl());
                 newReq.setYoutubeVideoId(selectedSong.getYoutubeVideoId());

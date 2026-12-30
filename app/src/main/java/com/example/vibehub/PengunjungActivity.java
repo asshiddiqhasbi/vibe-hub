@@ -75,6 +75,7 @@ public class PengunjungActivity extends AppCompatActivity {
     public static final String PREFS_NAME = "VibeHubPrefs";
     public static final String KEY_USER_NAME = "visitor_name";
     public static final String KEY_TABLE_NUM = "table_number";
+    public static final String KEY_VISITOR_SESSION_ID = "visitor_session_id";
     public static final String KEY_SESSION_START_TIME = "visitor_session_start_time";
     public static final String KEY_PRIORITY_TOKENS = "visitor_priority_tokens";
     public static final String KEY_LAST_FREE_REQUEST_MS = "visitor_last_free_request_ms";
@@ -340,12 +341,13 @@ public class PengunjungActivity extends AppCompatActivity {
             public void onQueueUpdated(QueueRequestModel nowPlaying,
                                        List<QueueRequestModel> queuedList,
                                        List<QueueRequestModel> allItems) {
-                String myTable = prefs.getString(KEY_TABLE_NUM, "Meja 04").trim();
+                String mySessionId = prefs.getString(KEY_VISITOR_SESSION_ID, "").trim();
                 Set<String> upvotedKeys = getUpvotedKeys();
 
                 for (QueueRequestModel item : allItems) {
-                    boolean mine = item.getTableNumber() != null
-                            && item.getTableNumber().trim().equalsIgnoreCase(myTable);
+                    boolean mine = !mySessionId.isEmpty()
+                            && item.getSessionId() != null
+                            && mySessionId.equals(item.getSessionId().trim());
                     item.setMyRequest(mine);
                     item.setUpvotedByMe(item.getFirebaseKey() != null && upvotedKeys.contains(item.getFirebaseKey()));
                 }
@@ -668,8 +670,9 @@ public class PengunjungActivity extends AppCompatActivity {
                     prefs.edit()
                             .putBoolean(VisitorCheckInActivity.KEY_VISITOR_CHECKED_IN, false)
                             .remove(KEY_SESSION_START_TIME)
+                            .remove(KEY_VISITOR_SESSION_ID)
                             .apply();
-                    Toast.makeText(this, "Checkout meja berhasil", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Checkout meja berhasil. Sesi direset.", Toast.LENGTH_SHORT).show();
                     finish();
                 })
                 .setNegativeButton("Batal", null)
@@ -1104,12 +1107,14 @@ public class PengunjungActivity extends AppCompatActivity {
     }
 
     private void refreshHistoryFromCloud() {
-        String myTable = prefs.getString(KEY_TABLE_NUM, "Meja 04").trim();
+        String mySessionId = prefs.getString(KEY_VISITOR_SESSION_ID, "").trim();
         historyList.clear();
-        for (QueueRequestModel item : allCloudItems) {
-            if (item.getTableNumber() != null && item.getTableNumber().trim().equalsIgnoreCase(myTable)) {
-                item.setMyRequest(true);
-                historyList.add(item);
+        if (!mySessionId.isEmpty()) {
+            for (QueueRequestModel item : allCloudItems) {
+                if (item.getSessionId() != null && mySessionId.equals(item.getSessionId().trim())) {
+                    item.setMyRequest(true);
+                    historyList.add(item);
+                }
             }
         }
         tvStatMyRequests.setText(String.valueOf(historyList.size()));
@@ -1221,6 +1226,7 @@ public class PengunjungActivity extends AppCompatActivity {
                                 nowMs
                         );
                         order.setOrderCode(txCode);
+                        order.setSessionId(prefs.getString(KEY_VISITOR_SESSION_ID, ""));
                         order.setPaymentMethod(useQris[0] ? CafeOrderModel.PAY_METHOD_QRIS : CafeOrderModel.PAY_METHOD_CASHIER);
                         order.setPaymentStatus(useQris[0] ? CafeOrderModel.PAY_STATUS_PAID : CafeOrderModel.PAY_STATUS_UNPAID);
 
@@ -1252,11 +1258,13 @@ public class PengunjungActivity extends AppCompatActivity {
     }
 
     private void refreshMyOrdersUI() {
-        String myTable = prefs.getString(KEY_TABLE_NUM, "Meja 04").trim();
+        String mySessionId = prefs.getString(KEY_VISITOR_SESSION_ID, "").trim();
         myOrdersList.clear();
-        for (CafeOrderModel o : allOrdersList) {
-            if (o.getTableNumber() != null && o.getTableNumber().trim().equalsIgnoreCase(myTable)) {
-                myOrdersList.add(o);
+        if (!mySessionId.isEmpty()) {
+            for (CafeOrderModel o : allOrdersList) {
+                if (o.getSessionId() != null && mySessionId.equals(o.getSessionId().trim())) {
+                    myOrdersList.add(o);
+                }
             }
         }
         boolean hasOrders = !myOrdersList.isEmpty();

@@ -33,6 +33,8 @@ import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanOptions;
 
 import java.io.InputStream;
+import java.util.Locale;
+import java.util.UUID;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -204,9 +206,23 @@ public class VisitorCheckInActivity extends AppCompatActivity {
 
     private void completeCheckIn(String finalTable) {
         String autoName = "Tamu " + finalTable;
+        String prevTable = prefs.getString(PengunjungActivity.KEY_TABLE_NUM, "");
+        String existingSessionId = prefs.getString(PengunjungActivity.KEY_VISITOR_SESSION_ID, "");
+
+        // Buat sessionId baru jika belum punya sesi atau pindah ke meja berbeda.
+        // Jika HP yang sama scan ulang meja yang sama (misal setelah timeout 10 menit), pertahankan sessionId-nya.
+        String sessionId;
+        if (existingSessionId == null || existingSessionId.trim().isEmpty()
+                || !finalTable.equalsIgnoreCase(prevTable)) {
+            sessionId = "SESS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        } else {
+            sessionId = existingSessionId;
+        }
+
         prefs.edit()
                 .putString(PengunjungActivity.KEY_USER_NAME, autoName)
                 .putString(PengunjungActivity.KEY_TABLE_NUM, finalTable)
+                .putString(PengunjungActivity.KEY_VISITOR_SESSION_ID, sessionId)
                 .putBoolean(KEY_VISITOR_CHECKED_IN, true)
                 .putLong(PengunjungActivity.KEY_SESSION_START_TIME, System.currentTimeMillis())
                 .apply();

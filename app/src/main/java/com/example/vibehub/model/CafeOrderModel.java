@@ -24,6 +24,7 @@ public class CafeOrderModel implements Serializable {
     private String firebaseKey;
     private String orderCode;
     private String tableNumber;
+    private String sessionId;
     private String customerName;
     private String itemsSummary;
     private int itemCount;
@@ -85,6 +86,14 @@ public class CafeOrderModel implements Serializable {
 
     public void setTableNumber(String tableNumber) {
         this.tableNumber = tableNumber;
+    }
+
+    public String getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(String sessionId) {
+        this.sessionId = sessionId;
     }
 
     public String getCustomerName() {

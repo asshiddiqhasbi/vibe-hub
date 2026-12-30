@@ -24,6 +24,7 @@ public class QueueRequestModel implements Serializable {
     private String youtubeVideoId;
     private String requesterName;
     private String tableNumber;
+    private String sessionId;
     private String notes;
     private int votes;
     private boolean isUpvotedByMe;
@@ -163,6 +164,14 @@ public class QueueRequestModel implements Serializable {
 
     public void setTableNumber(String tableNumber) {
         this.tableNumber = tableNumber;
+    }
+
+    public String getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(String sessionId) {
+        this.sessionId = sessionId;
     }
 
     public String getNotes() {
