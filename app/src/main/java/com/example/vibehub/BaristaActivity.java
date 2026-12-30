@@ -57,6 +57,7 @@ import com.example.vibehub.model.MenuItemModel;
 import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
+import com.example.vibehub.model.TableCallModel;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
@@ -90,6 +91,9 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private ValueEventListener catalogListener;
     private ValueEventListener ordersListener;
     private ValueEventListener menuListener;
+    private ValueEventListener vibeReactionsListener;
+    private ValueEventListener tableCallsListener;
+    private String activeBaristaReactionKey = null;
     private BaristaAudioService audioService;
     private boolean isBound = false;
 
@@ -108,7 +112,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private ImageView ivVinylCover;
     private WebView webViewYouTube;
     private View viewVinylHole;
-    private TextView tvVinylInitial, tvHostTitle, tvHostArtist, tvHostRequester, tvHostNotes, tvHostElapsed, tvHostDuration;
+    private TextView tvVinylInitial, tvHostTitle, tvHostArtist, tvHostRequester, tvHostNotes, tvHostVibeSummary, tvHostElapsed, tvHostDuration;
     private TextView tvHostQueueCount, tvHostEmptyQueue;
     private SeekBar seekBarHost;
     private RecyclerView rvBaristaQueue;
@@ -134,6 +138,13 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private RecyclerView rvBaristaOrders, rvBaristaMenu;
     private BaristaOrderAdapter orderAdapter;
     private BaristaMenuAdapter baristaMenuAdapter;
+    private MaterialCardView cardTableCallsBanner;
+    private TextView tvTableCallsTitle, tvTableCallsList, btnResolveTopCall;
+    private final ArrayList<TableCallModel> activeTableCallsList = new ArrayList<>();
+    private final Set<String> knownTableCallKeys = new HashSet<>();
+    private boolean isInitialCallsLoad = true;
+    private int latestWaitingOrdersCount = 0;
+
     private final ArrayList<CafeOrderModel> baristaOrdersList = new ArrayList<>();
     private final ArrayList<MenuItemModel> baristaMenuList = new ArrayList<>();
     private final ArrayList<QueueRequestModel> allQueueHistoryList = new ArrayList<>();
@@ -243,6 +254,15 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             firebaseRepo.removeMenuListener(menuListener);
             menuListener = null;
         }
+        if (vibeReactionsListener != null) {
+            firebaseRepo.removeVibeReactionsListener(activeBaristaReactionKey, vibeReactionsListener);
+            vibeReactionsListener = null;
+            activeBaristaReactionKey = null;
+        }
+        if (tableCallsListener != null) {
+            firebaseRepo.removeTableCallsListener(tableCallsListener);
+            tableCallsListener = null;
+        }
     }
 
     @Override
@@ -324,7 +344,8 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                         if (tvBaristaOrdersCount != null) {
                             tvBaristaOrdersCount.setText(finalActiveCount + " Pesanan Aktif");
                         }
-                        updateOrdersBadge(finalWaitingCount);
+                        latestWaitingOrdersCount = finalWaitingCount;
+                        updateOrdersBadge(latestWaitingOrdersCount + activeTableCallsList.size());
                         if (orderAdapter != null) orderAdapter.notifyDataSetChanged();
                         if (tvBaristaEmptyOrders != null) {
                             tvBaristaEmptyOrders.setVisibility(baristaOrdersList.isEmpty() ? View.VISIBLE : View.GONE);
@@ -362,6 +383,36 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
                 @Override
                 public void onError(String message) {}
+            });
+        }
+        if (tableCallsListener == null) {
+            tableCallsListener = firebaseRepo.listenToActiveTableCalls(activeCalls -> {
+                TableCallModel newlyArrivedCall = null;
+                for (TableCallModel c : activeCalls) {
+                    String k = c.getFirebaseKey();
+                    if (k != null && !knownTableCallKeys.contains(k)) {
+                        knownTableCallKeys.add(k);
+                        if (!isInitialCallsLoad) {
+                            newlyArrivedCall = c;
+                        }
+                    }
+                }
+                isInitialCallsLoad = false;
+
+                activeTableCallsList.clear();
+                activeTableCallsList.addAll(activeCalls);
+
+                final TableCallModel notifyCall = newlyArrivedCall;
+                runOnUiThread(() -> {
+                    refreshTableCallsBannerUI();
+                    updateOrdersBadge(latestWaitingOrdersCount + activeTableCallsList.size());
+                    if (notifyCall != null) {
+                        playOrderAlertSound();
+                        Toast.makeText(BaristaActivity.this,
+                                "Panggilan " + notifyCall.getTableNumber() + ": " + notifyCall.getCallType(),
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
             });
         }
         if (queueListener != null) return;
@@ -445,6 +496,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         tvHostArtist = findViewById(R.id.tvHostArtist);
         tvHostRequester = findViewById(R.id.tvHostRequester);
         tvHostNotes = findViewById(R.id.tvHostNotes);
+        tvHostVibeSummary = findViewById(R.id.tvHostVibeSummary);
         seekBarHost = findViewById(R.id.seekBarHost);
         tvHostElapsed = findViewById(R.id.tvHostElapsed);
         tvHostDuration = findViewById(R.id.tvHostDuration);
@@ -456,6 +508,11 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         tvHostQueueCount = findViewById(R.id.tvHostQueueCount);
         rvBaristaQueue = findViewById(R.id.rvBaristaQueue);
         tvHostEmptyQueue = findViewById(R.id.tvHostEmptyQueue);
+
+        cardTableCallsBanner = findViewById(R.id.cardTableCallsBanner);
+        tvTableCallsTitle = findViewById(R.id.tvTableCallsTitle);
+        tvTableCallsList = findViewById(R.id.tvTableCallsList);
+        btnResolveTopCall = findViewById(R.id.btnResolveTopCall);
 
         sectionBaristaOrdersList = findViewById(R.id.sectionBaristaOrdersList);
         sectionBaristaMenuManage = findViewById(R.id.sectionBaristaMenuManage);
@@ -611,6 +668,15 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         }
         if (btnExportShiftReport != null) {
             btnExportShiftReport.setOnClickListener(v -> exportShiftReport());
+        }
+        if (btnResolveTopCall != null) {
+            btnResolveTopCall.setOnClickListener(v -> {
+                if (!activeTableCallsList.isEmpty()) {
+                    TableCallModel top = activeTableCallsList.get(0);
+                    firebaseRepo.resolveTableCall(top.getFirebaseKey());
+                    Toast.makeText(this, "Layanan " + top.getTableNumber() + " selesai ditangani", Toast.LENGTH_SHORT).show();
+                }
+            });
         }
         btnBaristaAddMenu.setOnClickListener(v -> showAddMenuDialog());
 
@@ -1120,24 +1186,71 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 tvVinylInitial.setText(initial);
                 resetPlayerGradient();
             }
+            bindBaristaVibeStream(currentPlaying.getFirebaseKey());
         } else {
             lastCoverLoaded = "";
             tvHostTitle.setText("Belum Ada Lagu Aktif");
             tvHostArtist.setText("Tekan Play atau pilih lagu dari Kelola Katalog");
             tvHostRequester.setText("Sound System Idle");
             if (tvHostNotes != null) tvHostNotes.setVisibility(View.GONE);
+            if (tvHostVibeSummary != null) tvHostVibeSummary.setVisibility(View.GONE);
             ivVinylCover.setVisibility(View.GONE);
             tvVinylInitial.setVisibility(View.VISIBLE);
             tvVinylInitial.setText("♪");
             tvHostElapsed.setText("00:00");
             tvHostDuration.setText("00:00");
             resetPlayerGradient();
+            bindBaristaVibeStream("global_idle");
         }
 
         adapter.notifyDataSetChanged();
         tvHostQueueCount.setText(queueList.size() + " Lagu Antre");
         tvHostEmptyQueue.setVisibility(queueList.isEmpty() ? View.VISIBLE : View.GONE);
         rvBaristaQueue.setVisibility(queueList.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void bindBaristaVibeStream(String trackKey) {
+        String safeKey = (trackKey != null && !trackKey.trim().isEmpty()) ? trackKey.trim() : "global_idle";
+        if (safeKey.equals(activeBaristaReactionKey) && vibeReactionsListener != null) {
+            return;
+        }
+        if (vibeReactionsListener != null) {
+            firebaseRepo.removeVibeReactionsListener(activeBaristaReactionKey, vibeReactionsListener);
+        }
+        activeBaristaReactionKey = safeKey;
+        vibeReactionsListener = firebaseRepo.listenToVibeReactions(safeKey, (chill, hype, soul) -> runOnUiThread(() -> {
+            if (tvHostVibeSummary == null) return;
+            int total = chill + hype + soul;
+            if (total > 0) {
+                tvHostVibeSummary.setVisibility(View.VISIBLE);
+                tvHostVibeSummary.setText("Crowd Vibe: Chill " + chill + "  •  Menyala " + hype + "  •  Galau " + soul);
+                tvHostVibeSummary.animate().scaleX(1.06f).scaleY(1.06f).setDuration(90).withEndAction(() ->
+                        tvHostVibeSummary.animate().scaleX(1f).scaleY(1f).setDuration(90).start()
+                ).start();
+            } else {
+                tvHostVibeSummary.setVisibility(View.GONE);
+            }
+        }));
+    }
+
+    private void refreshTableCallsBannerUI() {
+        if (cardTableCallsBanner == null) return;
+        if (activeTableCallsList.isEmpty()) {
+            cardTableCallsBanner.setVisibility(View.GONE);
+            return;
+        }
+        cardTableCallsBanner.setVisibility(View.VISIBLE);
+        tvTableCallsTitle.setText("PANGGILAN LAYANAN MEJA (" + activeTableCallsList.size() + ")");
+        StringBuilder sb = new StringBuilder();
+        int limit = Math.min(3, activeTableCallsList.size());
+        for (int i = 0; i < limit; i++) {
+            if (i > 0) sb.append("\n");
+            TableCallModel c = activeTableCallsList.get(i);
+            String timePart = (c.getCreatedAt() != null && !c.getCreatedAt().isEmpty())
+                    ? " (" + c.getCreatedAt() + ")" : "";
+            sb.append(c.getTableNumber()).append(" • ").append(c.getCallType()).append(timePart);
+        }
+        tvTableCallsList.setText(sb.toString());
     }
 
     private void loadCoverAndPalette(String coverUrl) {

@@ -50,6 +50,7 @@ import com.example.vibehub.model.MenuItemModel;
 import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
+import com.example.vibehub.model.TableCallModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -77,7 +78,9 @@ public class PengunjungActivity extends AppCompatActivity {
     public static final String KEY_SESSION_START_TIME = "visitor_session_start_time";
     public static final String KEY_PRIORITY_TOKENS = "visitor_priority_tokens";
     public static final String KEY_LAST_FREE_REQUEST_MS = "visitor_last_free_request_ms";
+    public static final String KEY_LAST_TABLE_CALL_MS = "visitor_last_table_call_ms";
     public static final long FREE_REQUEST_COOLDOWN_MS = 2 * 60 * 1000L; // Cooldown 2 menit untuk request gratis
+    public static final long TABLE_CALL_COOLDOWN_MS = 45 * 1000L; // Cooldown 45 detik untuk panggil layanan meja
     public static final long SESSION_TIMEOUT_MS = 10 * 60 * 1000L; // 10 menit
     private static final String KEY_UPVOTED_SET = "upvoted_firebase_keys";
 
@@ -89,6 +92,9 @@ public class PengunjungActivity extends AppCompatActivity {
     private ValueEventListener playbackStateListener;
     private ValueEventListener menuListener;
     private ValueEventListener ordersListener;
+    private ValueEventListener vibeReactionsListener;
+    private String activeReactionTrackKey = null;
+    private long lastVibeTapMs = 0L;
     private SharedPreferences prefs;
     private boolean isSessionRedirecting = false;
     private boolean keepAudioOnNextStop = false;
@@ -108,6 +114,7 @@ public class PengunjungActivity extends AppCompatActivity {
     private ImageView ivNpCover, ivNpPlaceholder;
     private TextView tvNpTitle, tvNpArtist, tvNpNotes, tvNpElapsed, tvNpDuration, tvQueueCount, tvEmptyQueue;
     private TextView tvNpStatusLabel, tvNpBadge, tvNpAudioToggle;
+    private TextView btnVibeChill, btnVibeHype, btnVibeSoul;
     private ProgressBar progressNowPlaying;
     private WebView webViewPengunjungYt;
     private YouTubePlayerController pengunjungYtController;
@@ -157,6 +164,7 @@ public class PengunjungActivity extends AppCompatActivity {
 
     // Tab 4: Digital Table Card, My Orders & History
     private TextView tvCardTableBadge, tvCardTableIdentity, tvStatMyRequests, tvEmptyHistory, tvMyOrdersHeader;
+    private TextView btnCallBill, btnCallUtensils, btnCallStaff;
     private MaterialButton btnChangeTableTab, btnCheckoutTab;
     private RecyclerView rvMyOrders, rvHistory;
     private BaristaOrderAdapter myOrdersAdapter;
@@ -244,6 +252,11 @@ public class PengunjungActivity extends AppCompatActivity {
         if (ordersListener != null) {
             firebaseRepo.removeOrdersListener(ordersListener);
             ordersListener = null;
+        }
+        if (vibeReactionsListener != null) {
+            firebaseRepo.removeVibeReactionsListener(activeReactionTrackKey, vibeReactionsListener);
+            vibeReactionsListener = null;
+            activeReactionTrackKey = null;
         }
         if (!keepAudioOnNextStop || isFinishing()) {
             pauseLocalDemoAudio();
@@ -401,6 +414,9 @@ public class PengunjungActivity extends AppCompatActivity {
         tvNpStatusLabel = findViewById(R.id.tvNpStatusLabel);
         tvNpBadge = findViewById(R.id.tvNpBadge);
         tvNpAudioToggle = findViewById(R.id.tvNpAudioToggle);
+        btnVibeChill = findViewById(R.id.btnVibeChill);
+        btnVibeHype = findViewById(R.id.btnVibeHype);
+        btnVibeSoul = findViewById(R.id.btnVibeSoul);
         progressNowPlaying = findViewById(R.id.progressNowPlaying);
         webViewPengunjungYt = findViewById(R.id.webViewPengunjungYt);
         if (webViewPengunjungYt != null) {
@@ -434,6 +450,9 @@ public class PengunjungActivity extends AppCompatActivity {
         tvStatMyRequests = findViewById(R.id.tvStatMyRequests);
         btnChangeTableTab = findViewById(R.id.btnChangeTableTab);
         btnCheckoutTab = findViewById(R.id.btnCheckoutTab);
+        btnCallBill = findViewById(R.id.btnCallBill);
+        btnCallUtensils = findViewById(R.id.btnCallUtensils);
+        btnCallStaff = findViewById(R.id.btnCallStaff);
         tvMyOrdersHeader = findViewById(R.id.tvMyOrdersHeader);
         rvMyOrders = findViewById(R.id.rvMyOrders);
         rvHistory = findViewById(R.id.rvHistory);
@@ -595,6 +614,14 @@ public class PengunjungActivity extends AppCompatActivity {
 
         btnCheckoutCart.setOnClickListener(v -> showCheckoutOrderDialog());
 
+        if (btnVibeChill != null) btnVibeChill.setOnClickListener(v -> triggerVibeReaction(v, "chill"));
+        if (btnVibeHype != null) btnVibeHype.setOnClickListener(v -> triggerVibeReaction(v, "hype"));
+        if (btnVibeSoul != null) btnVibeSoul.setOnClickListener(v -> triggerVibeReaction(v, "soul"));
+
+        if (btnCallBill != null) btnCallBill.setOnClickListener(v -> triggerTableCall("Minta Bill"));
+        if (btnCallUtensils != null) btnCallUtensils.setOnClickListener(v -> triggerTableCall("Tisu & Alat Makan"));
+        if (btnCallStaff != null) btnCallStaff.setOnClickListener(v -> triggerTableCall("Panggil Staf Kafe"));
+
         fabRequest.setOnClickListener(v -> {
             keepAudioOnNextStop = true;
             startActivity(new Intent(PengunjungActivity.this, FormRequestActivity.class));
@@ -710,6 +737,7 @@ public class PengunjungActivity extends AppCompatActivity {
                 layoutNowPlayingBg.setBackgroundResource(R.drawable.bg_now_playing_vh);
             }
             updateNowPlayingProgressUI();
+            bindVibeReactionStream(currentPlaying.getFirebaseKey());
         } else {
             lastNpCoverUrl = "";
             tvNpTitle.setText("Belum Ada Lagu Diputar");
@@ -721,7 +749,52 @@ public class PengunjungActivity extends AppCompatActivity {
             ivNpPlaceholder.setVisibility(View.VISIBLE);
             layoutNowPlayingBg.setBackgroundResource(R.drawable.bg_now_playing_vh);
             progressNowPlaying.setProgress(0);
+            bindVibeReactionStream("global_idle");
         }
+    }
+
+    private void bindVibeReactionStream(String trackKey) {
+        String targetKey = (trackKey != null && !trackKey.trim().isEmpty()) ? trackKey.trim() : "global_idle";
+        if (targetKey.equals(activeReactionTrackKey) && vibeReactionsListener != null) {
+            return;
+        }
+        if (vibeReactionsListener != null) {
+            firebaseRepo.removeVibeReactionsListener(activeReactionTrackKey, vibeReactionsListener);
+        }
+        activeReactionTrackKey = targetKey;
+        vibeReactionsListener = firebaseRepo.listenToVibeReactions(targetKey, (chill, hype, soul) -> runOnUiThread(() -> {
+            if (btnVibeChill != null) btnVibeChill.setText("Chill · " + chill);
+            if (btnVibeHype != null) btnVibeHype.setText("Menyala · " + hype);
+            if (btnVibeSoul != null) btnVibeSoul.setText("Galau · " + soul);
+        }));
+    }
+
+    private void triggerVibeReaction(View pillView, String type) {
+        long now = System.currentTimeMillis();
+        if (now - lastVibeTapMs < 600L) return;
+        lastVibeTapMs = now;
+        pillView.animate().scaleX(1.15f).scaleY(1.15f).setDuration(90).withEndAction(() ->
+                pillView.animate().scaleX(1f).scaleY(1f).setDuration(90).start()
+        ).start();
+        String key = currentPlaying != null ? currentPlaying.getFirebaseKey() : "global_idle";
+        firebaseRepo.sendVibeReaction(key, type);
+    }
+
+    private void triggerTableCall(String callType) {
+        long now = System.currentTimeMillis();
+        long lastCall = prefs.getLong(KEY_LAST_TABLE_CALL_MS, 0L);
+        if (lastCall > 0L && (now - lastCall) < TABLE_CALL_COOLDOWN_MS) {
+            long waitSec = Math.max(1L, (TABLE_CALL_COOLDOWN_MS - (now - lastCall)) / 1000L);
+            Toast.makeText(this, "Panggilan sebelumnya sudah masuk. Tunggu " + waitSec + " detik lagi.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String myTable = prefs.getString(KEY_TABLE_NUM, "Meja 04");
+        String myName = prefs.getString(KEY_USER_NAME, "Tamu " + myTable);
+        String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+        TableCallModel call = new TableCallModel(myTable, myName, callType, timeStr, now);
+        firebaseRepo.submitTableCall(call);
+        prefs.edit().putLong(KEY_LAST_TABLE_CALL_MS, now).apply();
+        Toast.makeText(this, "Permintaan \"" + callType + "\" (" + myTable + ") terkirim ke Barista!", Toast.LENGTH_SHORT).show();
     }
 
     private void loadNowPlayingCoverAndPalette(String coverUrl) {

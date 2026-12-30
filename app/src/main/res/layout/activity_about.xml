@@ -190,7 +190,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:lineSpacingExtra="4dp"
-                    android:text="• Role-Based Access: Check-In Meja Pengunjung &amp; Login PIN Barista\n• Firebase Realtime Database: Sinkronisasi Antrean, Upvote &amp; Katalog Lagu\n• Cloudinary CDN &amp; Glide: Streaming Audio MP3 &amp; Cover Album\n• Palette API &amp; Vinyl Animation: Latar Dinamis Audio Player\n• Foreground Media Service: Pemutaran Audio Latar Belakang\n• SQLite Lokal &amp; Implicit Intent WhatsApp"
+                    android:text="• Dual Specialty Cafe Theme: Daylight Cream &amp; Evening Espresso Mode\n• Smart Table Check-In: Scan QR Meja, Generator QR Barista &amp; Sesi 10 Menit\n• Unified YouTube &amp; Cloudinary Audio Engine: IFrame + Watch Fallback &amp; Foreground Service\n• Digital Cafe Menu &amp; QRIS Dinamis: Keranjang Meja, Pembayaran QRIS &amp; Struk Digital\n• Priority Song Economy: Token Priority dari Order Menu / Top-Up QRIS &amp; Anti-Spam Cooldown\n• Executive Analytics &amp; Live Crowd Vibe: Dashboard Omzet, Laporan Shift, Reaksi Live &amp; Panggil Staf"
                     android:textColor="@color/vh_text_secondary"
                     android:textSize="12.5sp" />
             </LinearLayout>

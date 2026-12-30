@@ -8,6 +8,7 @@ import com.example.vibehub.model.MenuItemModel;
 import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
+import com.example.vibehub.model.TableCallModel;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -38,6 +39,8 @@ public class FirebaseRepository {
     private static final String NODE_CONFIG = "config_kafe";
     private static final String NODE_MENU = "menu_kafe";
     private static final String NODE_ORDERS = "pesanan_kafe";
+    private static final String NODE_REACTIONS = "reaksi_lagu";
+    private static final String NODE_CALLS = "panggilan_meja";
 
     public interface QueueListener {
         void onQueueUpdated(@Nullable QueueRequestModel nowPlaying,
@@ -70,6 +73,14 @@ public class FirebaseRepository {
         void onError(String message);
     }
 
+    public interface VibeReactionListener {
+        void onReactionsUpdated(int chillCount, int hypeCount, int soulCount);
+    }
+
+    public interface TableCallListener {
+        void onActiveCallsUpdated(List<TableCallModel> activeCalls);
+    }
+
     private final DatabaseReference queueRef;
     private final DatabaseReference songsRef;
     private final DatabaseReference acceptRequestsRef;
@@ -78,6 +89,8 @@ public class FirebaseRepository {
     private final DatabaseReference baristaPinRef;
     private final DatabaseReference menuRef;
     private final DatabaseReference ordersRef;
+    private final DatabaseReference reactionsRef;
+    private final DatabaseReference callsRef;
 
     public FirebaseRepository() {
         FirebaseDatabase instance = FirebaseDatabase.getInstance(DB_URL);
@@ -89,6 +102,8 @@ public class FirebaseRepository {
         this.baristaPinRef = instance.getReference(NODE_CONFIG).child("barista_pin");
         this.menuRef = instance.getReference(NODE_MENU);
         this.ordersRef = instance.getReference(NODE_ORDERS);
+        this.reactionsRef = instance.getReference(NODE_REACTIONS);
+        this.callsRef = instance.getReference(NODE_CALLS);
     }
 
     public ValueEventListener listenToQueue(QueueListener listener) {
@@ -591,6 +606,98 @@ public class FirebaseRepository {
         baristaPinRef.setValue(newPin)
                 .addOnSuccessListener(unused -> callback.onSuccess())
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
+    }
+
+    // ==================== LIVE CROWD VIBE REACTIONS & TABLE CALLS ====================
+
+    public void sendVibeReaction(@Nullable String trackKey, @NonNull String reactionType) {
+        String safeTrack = (trackKey != null && !trackKey.trim().isEmpty()) ? trackKey.trim() : "global_idle";
+        DatabaseReference counterRef = reactionsRef.child(safeTrack).child(reactionType);
+        counterRef.runTransaction(new Transaction.Handler() {
+            @NonNull
+            @Override
+            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                Integer val = currentData.getValue(Integer.class);
+                currentData.setValue(val == null ? 1 : val + 1);
+                return Transaction.success(currentData);
+            }
+
+            @Override
+            public void onComplete(@Nullable DatabaseError error, boolean committed, @Nullable DataSnapshot currentData) {}
+        });
+    }
+
+    public ValueEventListener listenToVibeReactions(@Nullable String trackKey, VibeReactionListener listener) {
+        String safeTrack = (trackKey != null && !trackKey.trim().isEmpty()) ? trackKey.trim() : "global_idle";
+        ValueEventListener vListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Integer chill = snapshot.child("chill").getValue(Integer.class);
+                Integer hype = snapshot.child("hype").getValue(Integer.class);
+                Integer soul = snapshot.child("soul").getValue(Integer.class);
+                listener.onReactionsUpdated(
+                        chill != null ? chill : 0,
+                        hype != null ? hype : 0,
+                        soul != null ? soul : 0
+                );
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        };
+        reactionsRef.child(safeTrack).addValueEventListener(vListener);
+        return vListener;
+    }
+
+    public void removeVibeReactionsListener(@Nullable String trackKey, ValueEventListener listener) {
+        if (listener != null) {
+            String safeTrack = (trackKey != null && !trackKey.trim().isEmpty()) ? trackKey.trim() : "global_idle";
+            reactionsRef.child(safeTrack).removeEventListener(listener);
+        }
+    }
+
+    public void submitTableCall(TableCallModel call) {
+        DatabaseReference newRef = callsRef.push();
+        call.setFirebaseKey(newRef.getKey());
+        if (call.getTimestamp() == 0) {
+            call.setTimestamp(System.currentTimeMillis());
+        }
+        newRef.setValue(call);
+    }
+
+    public ValueEventListener listenToActiveTableCalls(TableCallListener listener) {
+        ValueEventListener callListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                List<TableCallModel> active = new ArrayList<>();
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    TableCallModel c = child.getValue(TableCallModel.class);
+                    if (c != null && !c.isResolved()) {
+                        c.setFirebaseKey(child.getKey());
+                        active.add(c);
+                    }
+                }
+                Collections.sort(active, (a, b) -> Long.compare(b.getTimestamp(), a.getTimestamp()));
+                listener.onActiveCallsUpdated(active);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        };
+        callsRef.addValueEventListener(callListener);
+        return callListener;
+    }
+
+    public void removeTableCallsListener(ValueEventListener listener) {
+        if (listener != null) {
+            callsRef.removeEventListener(listener);
+        }
+    }
+
+    public void resolveTableCall(String firebaseKey) {
+        if (firebaseKey != null) {
+            callsRef.child(firebaseKey).removeValue();
+        }
     }
 
     private void seedDefaultMenu() {
