@@ -175,8 +175,11 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:paddingVertical="8dp"
-                    android:text="Info Demo Kasir: barista  |  PIN: 123456 (Tap untuk isi)"
+                    android:lineSpacingExtra="3dp"
+                    android:minHeight="44dp"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="10dp"
+                    android:text="Info Demo Kasir: barista  •  PIN: 123456\n(Tap untuk isi otomatis)"
                     android:textColor="@color/vh_text_secondary"
                     android:textSize="11.5sp" />
             </LinearLayout>
