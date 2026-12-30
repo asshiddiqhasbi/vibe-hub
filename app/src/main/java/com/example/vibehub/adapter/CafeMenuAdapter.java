@@ -120,9 +120,8 @@ public class CafeMenuAdapter extends RecyclerView.Adapter<CafeMenuAdapter.MenuVi
 
     static class MenuViewHolder extends RecyclerView.ViewHolder {
         MaterialCardView cardMenuThumb;
-        ImageView ivMenuThumb;
-        TextView tvMenuInitial, tvMenuCategory, tvMenuName, tvMenuDesc, tvMenuPrice;
-        TextView btnMenuMinus, tvMenuQty, btnMenuPlus;
+        ImageView ivMenuThumb, btnMenuMinus, btnMenuPlus;
+        TextView tvMenuInitial, tvMenuCategory, tvMenuName, tvMenuDesc, tvMenuPrice, tvMenuQty;
 
         public MenuViewHolder(@NonNull View itemView) {
             super(itemView);

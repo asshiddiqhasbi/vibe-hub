@@ -109,21 +109,19 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
+            <ImageView
                 android:id="@+id/btnMenuMinus"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
                 android:background="@drawable/bg_pill_dark"
                 android:clickable="true"
+                android:contentDescription="Kurangi jumlah"
                 android:focusable="true"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:padding="0dp"
-                android:text="-"
-                android:textColor="@color/vh_text_primary"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_menu_minus"
+                android:visibility="gone"
+                app:tint="@color/vh_text_primary" />
 
             <TextView
                 android:id="@+id/tvMenuQty"
@@ -137,20 +135,18 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/btnMenuPlus"
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:background="@drawable/bg_pill_green"
                 android:clickable="true"
+                android:contentDescription="Tambah jumlah"
                 android:focusable="true"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:padding="0dp"
-                android:text="+"
-                android:textColor="@color/vh_accent_green"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_menu_plus"
+                app:tint="@color/vh_accent_green" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
