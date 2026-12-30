@@ -28,6 +28,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -69,10 +70,16 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.firebase.database.ValueEventListener;
 
+import java.text.NumberFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
@@ -120,14 +127,21 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
     private String lastStartedKey = "";
     private String lastCoverLoaded = "";
 
-    // Tab 2: Cafe Orders & Menu Management
+    // Tab 2: Cafe Orders, Menu Management & Executive Analytics
     private LinearLayout sectionBaristaOrdersList, sectionBaristaMenuManage;
-    private TextView btnSubOrders, btnSubMenu, tvBaristaOrdersCount, tvBaristaEmptyOrders, tvBaristaMenuCount, btnBaristaAddMenu;
+    private NestedScrollView sectionBaristaAnalytics;
+    private TextView btnSubOrders, btnSubMenu, btnSubAnalytics;
+    private TextView tvBaristaOrdersCount, tvBaristaEmptyOrders, tvBaristaMenuCount, btnBaristaAddMenu;
+    private TextView tvAnalyticsTotalRevenue, tvAnalyticsQrisSummary, tvAnalyticsOrdersMetric, tvAnalyticsOrdersSub;
+    private TextView tvAnalyticsSongsMetric, tvAnalyticsSongsSub, tvAnalyticsTopMenus, tvAnalyticsTopSongs, tvAnalyticsActiveTables;
+    private ProgressBar progressAnalyticsQris;
+    private MaterialButton btnExportShiftReport;
     private RecyclerView rvBaristaOrders, rvBaristaMenu;
     private BaristaOrderAdapter orderAdapter;
     private BaristaMenuAdapter baristaMenuAdapter;
     private final ArrayList<CafeOrderModel> baristaOrdersList = new ArrayList<>();
     private final ArrayList<MenuItemModel> baristaMenuList = new ArrayList<>();
+    private final ArrayList<QueueRequestModel> allQueueHistoryList = new ArrayList<>();
     private final Set<String> knownOrderKeys = new HashSet<>();
     private boolean isInitialOrdersLoad = true;
 
@@ -323,6 +337,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                         if (rvBaristaOrders != null) {
                             rvBaristaOrders.setVisibility(baristaOrdersList.isEmpty() ? View.GONE : View.VISIBLE);
                         }
+                        refreshAnalyticsUI();
                         if (notifyOrder != null) {
                             playOrderAlertSound();
                             Toast.makeText(BaristaActivity.this,
@@ -376,10 +391,15 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
                 queueList.clear();
                 queueList.addAll(queuedList);
+                allQueueHistoryList.clear();
+                if (allItems != null) {
+                    allQueueHistoryList.addAll(allItems);
+                }
 
                 final QueueRequestModel notifyItem = newlyArrived;
                 runOnUiThread(() -> {
                     updateHostUI();
+                    refreshAnalyticsUI();
                     if (notifyItem != null) {
                         Toast.makeText(BaristaActivity.this,
                                 "Request baru masuk: " + notifyItem.getSongTitle()
@@ -445,14 +465,28 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
         sectionBaristaOrdersList = findViewById(R.id.sectionBaristaOrdersList);
         sectionBaristaMenuManage = findViewById(R.id.sectionBaristaMenuManage);
+        sectionBaristaAnalytics = findViewById(R.id.sectionBaristaAnalytics);
         btnSubOrders = findViewById(R.id.btnSubOrders);
         btnSubMenu = findViewById(R.id.btnSubMenu);
+        btnSubAnalytics = findViewById(R.id.btnSubAnalytics);
         tvBaristaOrdersCount = findViewById(R.id.tvBaristaOrdersCount);
         rvBaristaOrders = findViewById(R.id.rvBaristaOrders);
         tvBaristaEmptyOrders = findViewById(R.id.tvBaristaEmptyOrders);
         tvBaristaMenuCount = findViewById(R.id.tvBaristaMenuCount);
         btnBaristaAddMenu = findViewById(R.id.btnBaristaAddMenu);
         rvBaristaMenu = findViewById(R.id.rvBaristaMenu);
+
+        tvAnalyticsTotalRevenue = findViewById(R.id.tvAnalyticsTotalRevenue);
+        tvAnalyticsQrisSummary = findViewById(R.id.tvAnalyticsQrisSummary);
+        progressAnalyticsQris = findViewById(R.id.progressAnalyticsQris);
+        tvAnalyticsOrdersMetric = findViewById(R.id.tvAnalyticsOrdersMetric);
+        tvAnalyticsOrdersSub = findViewById(R.id.tvAnalyticsOrdersSub);
+        tvAnalyticsSongsMetric = findViewById(R.id.tvAnalyticsSongsMetric);
+        tvAnalyticsSongsSub = findViewById(R.id.tvAnalyticsSongsSub);
+        tvAnalyticsTopMenus = findViewById(R.id.tvAnalyticsTopMenus);
+        tvAnalyticsTopSongs = findViewById(R.id.tvAnalyticsTopSongs);
+        tvAnalyticsActiveTables = findViewById(R.id.tvAnalyticsActiveTables);
+        btnExportShiftReport = findViewById(R.id.btnExportShiftReport);
 
         etSearchBaristaCatalog = findViewById(R.id.etSearchBaristaCatalog);
         btnBaristaAddSongTab = findViewById(R.id.btnBaristaAddSongTab);
@@ -576,8 +610,17 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             return true;
         });
 
-        btnSubOrders.setOnClickListener(v -> switchOrdersSubTab(true));
-        btnSubMenu.setOnClickListener(v -> switchOrdersSubTab(false));
+        btnSubOrders.setOnClickListener(v -> switchOrdersSubTab(0));
+        btnSubMenu.setOnClickListener(v -> switchOrdersSubTab(1));
+        if (btnSubAnalytics != null) {
+            btnSubAnalytics.setOnClickListener(v -> {
+                refreshAnalyticsUI();
+                switchOrdersSubTab(2);
+            });
+        }
+        if (btnExportShiftReport != null) {
+            btnExportShiftReport.setOnClickListener(v -> exportShiftReport());
+        }
         btnBaristaAddMenu.setOnClickListener(v -> showAddMenuDialog());
 
         btnBaristaLogout.setOnClickListener(v ->
@@ -707,13 +750,185 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         });
     }
 
-    private void switchOrdersSubTab(boolean showOrders) {
-        sectionBaristaOrdersList.setVisibility(showOrders ? View.VISIBLE : View.GONE);
-        sectionBaristaMenuManage.setVisibility(showOrders ? View.GONE : View.VISIBLE);
-        btnSubOrders.setBackgroundResource(showOrders ? R.drawable.bg_pill_purple : R.drawable.bg_pill_dark);
-        btnSubOrders.setTextColor(ContextCompat.getColor(this, showOrders ? R.color.vh_accent_purple : R.color.vh_text_secondary));
-        btnSubMenu.setBackgroundResource(showOrders ? R.drawable.bg_pill_dark : R.drawable.bg_pill_purple);
-        btnSubMenu.setTextColor(ContextCompat.getColor(this, showOrders ? R.color.vh_text_secondary : R.color.vh_accent_purple));
+    private void switchOrdersSubTab(int subIndex) {
+        sectionBaristaOrdersList.setVisibility(subIndex == 0 ? View.VISIBLE : View.GONE);
+        sectionBaristaMenuManage.setVisibility(subIndex == 1 ? View.VISIBLE : View.GONE);
+        if (sectionBaristaAnalytics != null) {
+            sectionBaristaAnalytics.setVisibility(subIndex == 2 ? View.VISIBLE : View.GONE);
+        }
+
+        btnSubOrders.setBackgroundResource(subIndex == 0 ? R.drawable.bg_pill_purple : R.drawable.bg_pill_dark);
+        btnSubOrders.setTextColor(ContextCompat.getColor(this, subIndex == 0 ? R.color.vh_accent_purple : R.color.vh_text_secondary));
+
+        btnSubMenu.setBackgroundResource(subIndex == 1 ? R.drawable.bg_pill_purple : R.drawable.bg_pill_dark);
+        btnSubMenu.setTextColor(ContextCompat.getColor(this, subIndex == 1 ? R.color.vh_accent_purple : R.color.vh_text_secondary));
+
+        if (btnSubAnalytics != null) {
+            btnSubAnalytics.setBackgroundResource(subIndex == 2 ? R.drawable.bg_pill_purple : R.drawable.bg_pill_dark);
+            btnSubAnalytics.setTextColor(ContextCompat.getColor(this, subIndex == 2 ? R.color.vh_accent_purple : R.color.vh_text_secondary));
+        }
+    }
+
+    private void refreshAnalyticsUI() {
+        if (tvAnalyticsTotalRevenue == null) return;
+        NumberFormat nf = NumberFormat.getInstance(new Locale("id", "ID"));
+
+        int totalRevenue = 0;
+        int qrisRevenue = 0;
+        int cashierRevenue = 0;
+        int activeOrders = 0;
+        int doneOrders = 0;
+        Map<String, Integer> menuSalesCount = new HashMap<>();
+        Map<String, Integer> tableActivityScore = new HashMap<>();
+
+        for (CafeOrderModel order : baristaOrdersList) {
+            int price = Math.max(0, order.getTotalPrice());
+            totalRevenue += price;
+            if (CafeOrderModel.PAY_METHOD_QRIS.equalsIgnoreCase(order.getPaymentMethod())) {
+                qrisRevenue += price;
+            } else {
+                cashierRevenue += price;
+            }
+            if (order.isActive()) activeOrders++;
+            else doneOrders++;
+
+            String table = order.getTableNumber();
+            if (table != null && !table.trim().isEmpty()) {
+                tableActivityScore.put(table, tableActivityScore.getOrDefault(table, 0) + 2);
+            }
+
+            // Parse "2x Es Kopi Susu Gula Aren, 1x Butter Croissant"
+            String summary = order.getItemsSummary();
+            if (summary != null && !summary.trim().isEmpty()) {
+                String[] parts = summary.split(",");
+                for (String rawPart : parts) {
+                    String p = rawPart.trim();
+                    int xIdx = p.indexOf("x ");
+                    if (xIdx > 0) {
+                        try {
+                            int qty = Integer.parseInt(p.substring(0, xIdx).trim());
+                            String itemName = p.substring(xIdx + 2).trim();
+                            menuSalesCount.put(itemName, menuSalesCount.getOrDefault(itemName, 0) + qty);
+                        } catch (NumberFormatException ignored) {}
+                    } else if (!p.isEmpty()) {
+                        menuSalesCount.put(p, menuSalesCount.getOrDefault(p, 0) + 1);
+                    }
+                }
+            }
+        }
+
+        int qrisPct = totalRevenue > 0 ? Math.round((qrisRevenue * 100f) / totalRevenue) : 0;
+        tvAnalyticsTotalRevenue.setText("Rp " + nf.format(totalRevenue));
+        tvAnalyticsQrisSummary.setText("QRIS: Rp " + nf.format(qrisRevenue) + " (" + qrisPct + "%) • Kasir: Rp " + nf.format(cashierRevenue));
+        if (progressAnalyticsQris != null) progressAnalyticsQris.setProgress(qrisPct);
+
+        tvAnalyticsOrdersMetric.setText(baristaOrdersList.size() + " Pesanan");
+        tvAnalyticsOrdersSub.setText(activeOrders + " Aktif • " + doneOrders + " Selesai");
+
+        // Music Jukebox Metrics
+        int visitorSongReqs = 0;
+        int priorityReqs = 0;
+        int totalVotes = 0;
+        Map<String, int[]> songScoreMap = new HashMap<>(); // [0] = votes, [1] = reqCount
+
+        for (QueueRequestModel q : allQueueHistoryList) {
+            if ("Playlist Kafe".equalsIgnoreCase(q.getTableNumber())) continue;
+            visitorSongReqs++;
+            if (q.isPriority()) priorityReqs++;
+            int v = Math.max(0, q.getVotes());
+            totalVotes += v;
+
+            String table = q.getTableNumber();
+            if (table != null && !table.trim().isEmpty()) {
+                tableActivityScore.put(table, tableActivityScore.getOrDefault(table, 0) + 1);
+            }
+
+            String label = (q.getSongTitle() != null ? q.getSongTitle() : "Lagu")
+                    + " - " + (q.getArtist() != null ? q.getArtist() : "");
+            int[] cur = songScoreMap.get(label);
+            if (cur == null) cur = new int[]{0, 0};
+            cur[0] += v;
+            cur[1] += 1;
+            songScoreMap.put(label, cur);
+        }
+
+        tvAnalyticsSongsMetric.setText(visitorSongReqs + " Request");
+        tvAnalyticsSongsSub.setText(priorityReqs + " Priority • " + totalVotes + " Vote");
+
+        // Top 3 Menus
+        if (menuSalesCount.isEmpty()) {
+            tvAnalyticsTopMenus.setText("Belum ada pesanan menu masuk.");
+        } else {
+            List<Map.Entry<String, Integer>> sortedMenus = new ArrayList<>(menuSalesCount.entrySet());
+            Collections.sort(sortedMenus, (a, b) -> Integer.compare(b.getValue(), a.getValue()));
+            StringBuilder sbMenu = new StringBuilder();
+            int limit = Math.min(3, sortedMenus.size());
+            for (int i = 0; i < limit; i++) {
+                if (i > 0) sbMenu.append("\n");
+                Map.Entry<String, Integer> e = sortedMenus.get(i);
+                sbMenu.append(i + 1).append(". ").append(e.getKey())
+                        .append(" (").append(e.getValue()).append(" terjual)");
+            }
+            tvAnalyticsTopMenus.setText(sbMenu.toString());
+        }
+
+        // Top 3 Songs
+        if (songScoreMap.isEmpty()) {
+            tvAnalyticsTopSongs.setText("Belum ada request lagu pengunjung.");
+        } else {
+            List<Map.Entry<String, int[]>> sortedSongs = new ArrayList<>(songScoreMap.entrySet());
+            Collections.sort(sortedSongs, (a, b) -> {
+                int cmpVote = Integer.compare(b.getValue()[0], a.getValue()[0]);
+                if (cmpVote != 0) return cmpVote;
+                return Integer.compare(b.getValue()[1], a.getValue()[1]);
+            });
+            StringBuilder sbSongs = new StringBuilder();
+            int limit = Math.min(3, sortedSongs.size());
+            for (int i = 0; i < limit; i++) {
+                if (i > 0) sbSongs.append("\n");
+                Map.Entry<String, int[]> e = sortedSongs.get(i);
+                sbSongs.append(i + 1).append(". ").append(e.getKey())
+                        .append(" (▲ ").append(e.getValue()[0]).append(" vote)");
+            }
+            tvAnalyticsTopSongs.setText(sbSongs.toString());
+        }
+
+        // Most Active Table
+        if (tableActivityScore.isEmpty()) {
+            tvAnalyticsActiveTables.setText("Meja Teraktif: Belum ada aktivitas");
+        } else {
+            String topTable = "-";
+            int bestScore = -1;
+            for (Map.Entry<String, Integer> entry : tableActivityScore.entrySet()) {
+                if (entry.getValue() > bestScore) {
+                    bestScore = entry.getValue();
+                    topTable = entry.getKey();
+                }
+            }
+            tvAnalyticsActiveTables.setText("Meja Paling Aktif: " + topTable + " (" + tableActivityScore.size() + " meja berpartisipasi)");
+        }
+    }
+
+    private void exportShiftReport() {
+        refreshAnalyticsUI();
+        String timestamp = new SimpleDateFormat("dd MMM yyyy, HH:mm", new Locale("id", "ID")).format(new Date());
+        String report = "LAPORAN SHIFT OPERASIONAL VIBEHUB\n"
+                + "Waktu Cetak: " + timestamp + "\n\n"
+                + "1. RINGKASAN OMZET KAFE\n"
+                + "- Total Omzet: " + tvAnalyticsTotalRevenue.getText() + "\n"
+                + "- Rincian: " + tvAnalyticsQrisSummary.getText() + "\n"
+                + "- Volume Pesanan: " + tvAnalyticsOrdersMetric.getText() + " (" + tvAnalyticsOrdersSub.getText() + ")\n\n"
+                + "2. TOP MENU TERLARIS\n"
+                + tvAnalyticsTopMenus.getText() + "\n\n"
+                + "3. INTERAKSI JUKEBOX & MUSIK\n"
+                + "- Aktivitas: " + tvAnalyticsSongsMetric.getText() + " (" + tvAnalyticsSongsSub.getText() + ")\n"
+                + "- " + tvAnalyticsActiveTables.getText() + "\n"
+                + "Top Lagu Pengunjung:\n" + tvAnalyticsTopSongs.getText();
+
+        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+        sendIntent.putExtra(Intent.EXTRA_TEXT, report);
+        sendIntent.setType("text/plain");
+        startActivity(Intent.createChooser(sendIntent, "Bagikan Laporan Shift Barista"));
     }
 
     private void showTableQrDialog() {
