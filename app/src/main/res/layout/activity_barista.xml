@@ -65,24 +65,9 @@
         </LinearLayout>
 
         <TextView
-            android:id="@+id/btnBaristaQr"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_pill_purple"
-            android:clickable="true"
-            android:focusable="true"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="6dp"
-            android:text="QR Meja"
-            android:textColor="@color/vh_accent_purple"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
             android:id="@+id/btnBaristaPin"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
             android:background="@drawable/bg_pill_dark"
             android:clickable="true"
             android:focusable="true"

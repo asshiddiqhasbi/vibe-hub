@@ -22,7 +22,6 @@ import android.text.InputType;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.webkit.WebView;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -47,10 +46,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.MultiFormatWriter;
-import com.google.zxing.common.BitMatrix;
-import com.journeyapps.barcodescanner.BarcodeEncoder;
 import com.example.vibehub.adapter.BaristaCatalogAdapter;
 import com.example.vibehub.adapter.BaristaMenuAdapter;
 import com.example.vibehub.adapter.BaristaOrderAdapter;
@@ -106,7 +101,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
     // Tab 1: Player & Queue
     private ImageButton btnBaristaBack, btnBaristaTheme, btnHostShuffle, btnHostRestart, btnHostPlayPause, btnHostNext, btnHostRepeat;
-    private TextView btnBaristaQr, btnBaristaPin, btnBaristaLogout, btnBaristaAddSong, tvRequestStatusDesc;
+    private TextView btnBaristaPin, btnBaristaLogout, btnBaristaAddSong, tvRequestStatusDesc;
     private MaterialSwitch switchAcceptRequests;
     private MaterialCardView cardBaristaVinyl;
     private LinearLayout layoutHostPlayerBg;
@@ -433,7 +428,6 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         bottomNavBarista = findViewById(R.id.bottomNavBarista);
 
         btnBaristaBack = findViewById(R.id.btnBaristaBack);
-        btnBaristaQr = findViewById(R.id.btnBaristaQr);
         btnBaristaPin = findViewById(R.id.btnBaristaPin);
         btnBaristaTheme = findViewById(R.id.btnBaristaTheme);
         btnBaristaLogout = findViewById(R.id.btnBaristaLogout);
@@ -594,9 +588,6 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
             btnBaristaTheme.setImageResource(
                     ThemeHelper.isDarkActive(this) ? R.drawable.ic_theme_sun : R.drawable.ic_theme_moon);
             btnBaristaTheme.setOnClickListener(v -> ThemeHelper.toggleTheme(this));
-        }
-        if (btnBaristaQr != null) {
-            btnBaristaQr.setOnClickListener(v -> showTableQrDialog());
         }
         if (btnBaristaPin != null) {
             btnBaristaPin.setOnClickListener(v -> showChangePinDialog());
@@ -929,45 +920,6 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         sendIntent.putExtra(Intent.EXTRA_TEXT, report);
         sendIntent.setType("text/plain");
         startActivity(Intent.createChooser(sendIntent, "Bagikan Laporan Shift Barista"));
-    }
-
-    private void showTableQrDialog() {
-        View qrView = getLayoutInflater().inflate(R.layout.dialog_barista_qr, null);
-        Spinner spTable = qrView.findViewById(R.id.spQrTableSelect);
-        ImageView ivQr = qrView.findViewById(R.id.ivGeneratedTableQr);
-        TextView tvCaption = qrView.findViewById(R.id.tvQrTableCaption);
-
-        String[] tables = new String[12];
-        for (int i = 0; i < 12; i++) {
-            tables[i] = String.format(Locale.getDefault(), "Meja %02d", i + 1);
-        }
-        ArrayAdapter<String> tableAdapter = new ArrayAdapter<>(this, R.layout.item_spinner_dark, tables);
-        tableAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown_dark);
-        spTable.setAdapter(tableAdapter);
-
-        spTable.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String selectedTable = tables[position];
-                tvCaption.setText("Scan QR ini dari HP Pengunjung untuk Check-In " + selectedTable);
-                try {
-                    MultiFormatWriter writer = new MultiFormatWriter();
-                    BitMatrix matrix = writer.encode(selectedTable, BarcodeFormat.QR_CODE, 512, 512);
-                    BarcodeEncoder encoder = new BarcodeEncoder();
-                    Bitmap qrBitmap = encoder.createBitmap(matrix);
-                    ivQr.setImageBitmap(qrBitmap);
-                } catch (Exception ignored) {}
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("QR Code Meja Kafe")
-                .setView(qrView)
-                .setPositiveButton("Tutup", null)
-                .show();
     }
 
     private void updateOrdersBadge(int waitingCount) {
