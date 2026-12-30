@@ -123,56 +123,79 @@
                     android:textColorHint="@color/vh_text_muted"
                     android:textSize="13.5sp" />
 
-                <!-- Bonus Priority Token Card (Hanya tampil jika punya token dari order kafe) -->
+                <!-- Priority Request & Top-Up QRIS Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardPriorityOption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:visibility="gone"
+                    android:visibility="visible"
                     app:cardBackgroundColor="@color/vh_surface_alt"
                     app:cardCornerRadius="14dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="@color/vh_accent_amber"
+                    app:strokeColor="@color/vh_accent_amber_stroke"
                     app:strokeWidth="1.2dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:paddingHorizontal="14dp"
-                        android:paddingVertical="10dp">
+                        android:paddingVertical="12dp">
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                            <TextView
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvPriorityCardHeader"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="PRIORITY REQUEST (POTONG ANTREAN)"
+                                    android:textColor="@color/vh_accent_amber"
+                                    android:textSize="10.5sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvPriorityTokenInfo"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Top-up via QRIS Rp 5.000 atau gratis dari pesan menu kafe"
+                                    android:textColor="@color/vh_text_secondary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchUsePriority"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="BONUS PRIORITY REQUEST"
+                                android:checked="false"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/btnTopUpPriorityQris"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_pill_amber"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:paddingHorizontal="12dp"
+                                android:paddingVertical="7dp"
+                                android:text="QRIS Rp 5rb"
                                 android:textColor="@color/vh_accent_amber"
-                                android:textSize="10.5sp"
+                                android:textSize="11.5sp"
                                 android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvPriorityTokenInfo"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Naikkan lagu ke antrean teratas (Sisa 1 token)"
-                                android:textColor="@color/vh_text_primary"
-                                android:textSize="12.5sp" />
                         </LinearLayout>
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchUsePriority"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

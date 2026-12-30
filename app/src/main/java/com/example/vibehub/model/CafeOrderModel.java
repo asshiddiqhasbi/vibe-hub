@@ -5,7 +5,8 @@ import java.text.NumberFormat;
 import java.util.Locale;
 
 /**
- * Model pesanan makanan & minuman kafe dari meja pengunjung ke Barista.
+ * Model pesanan makanan & minuman kafe dari meja pengunjung ke Barista,
+ * lengkap dengan metode pembayaran (QRIS / Kasir) dan kode struk digital.
  */
 public class CafeOrderModel implements Serializable {
 
@@ -14,7 +15,14 @@ public class CafeOrderModel implements Serializable {
     public static final String STATUS_READY = "READY";
     public static final String STATUS_DONE = "DONE";
 
+    public static final String PAY_METHOD_QRIS = "QRIS";
+    public static final String PAY_METHOD_CASHIER = "CASHIER";
+
+    public static final String PAY_STATUS_PAID = "PAID";
+    public static final String PAY_STATUS_UNPAID = "UNPAID";
+
     private String firebaseKey;
+    private String orderCode;
     private String tableNumber;
     private String customerName;
     private String itemsSummary;
@@ -22,6 +30,8 @@ public class CafeOrderModel implements Serializable {
     private int totalPrice;
     private String notes;
     private String status;
+    private String paymentMethod;
+    private String paymentStatus;
     private String createdAt;
     private long timestamp;
 
@@ -40,6 +50,14 @@ public class CafeOrderModel implements Serializable {
         this.status = status;
         this.createdAt = createdAt;
         this.timestamp = timestamp;
+        this.orderCode = generateOrderCode(timestamp);
+        this.paymentMethod = PAY_METHOD_CASHIER;
+        this.paymentStatus = PAY_STATUS_UNPAID;
+    }
+
+    public static String generateOrderCode(long seedTime) {
+        int num = (int) (Math.abs(seedTime % 9000) + 1000);
+        return "VH-" + num;
     }
 
     public String getFirebaseKey() {
@@ -48,6 +66,17 @@ public class CafeOrderModel implements Serializable {
 
     public void setFirebaseKey(String firebaseKey) {
         this.firebaseKey = firebaseKey;
+    }
+
+    public String getOrderCode() {
+        if (orderCode == null || orderCode.trim().isEmpty()) {
+            return generateOrderCode(timestamp > 0 ? timestamp : 1234L);
+        }
+        return orderCode;
+    }
+
+    public void setOrderCode(String orderCode) {
+        this.orderCode = orderCode;
     }
 
     public String getTableNumber() {
@@ -104,6 +133,33 @@ public class CafeOrderModel implements Serializable {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod != null ? paymentMethod : PAY_METHOD_CASHIER;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public String getPaymentStatus() {
+        return paymentStatus != null ? paymentStatus : PAY_STATUS_UNPAID;
+    }
+
+    public void setPaymentStatus(String paymentStatus) {
+        this.paymentStatus = paymentStatus;
+    }
+
+    public boolean isPaid() {
+        return PAY_STATUS_PAID.equalsIgnoreCase(paymentStatus) || STATUS_DONE.equalsIgnoreCase(status);
+    }
+
+    public String getPaymentBadgeLabel() {
+        if (PAY_METHOD_QRIS.equalsIgnoreCase(paymentMethod)) {
+            return "LUNAS • QRIS";
+        }
+        return isPaid() ? "LUNAS • KASIR" : "BAYAR DI KASIR";
     }
 
     public String getCreatedAt() {

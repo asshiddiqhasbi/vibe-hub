@@ -42,6 +42,7 @@ import com.example.vibehub.adapter.QueueAdapter;
 import com.example.vibehub.adapter.SongCatalogAdapter;
 import com.example.vibehub.database.DatabaseHelper;
 import com.example.vibehub.database.FirebaseRepository;
+import com.example.vibehub.database.QrisPaymentHelper;
 import com.example.vibehub.database.YouTubePlayerController;
 import com.example.vibehub.database.YouTubeSearchHelper;
 import com.example.vibehub.model.CafeOrderModel;
@@ -75,6 +76,8 @@ public class PengunjungActivity extends AppCompatActivity {
     public static final String KEY_TABLE_NUM = "table_number";
     public static final String KEY_SESSION_START_TIME = "visitor_session_start_time";
     public static final String KEY_PRIORITY_TOKENS = "visitor_priority_tokens";
+    public static final String KEY_LAST_FREE_REQUEST_MS = "visitor_last_free_request_ms";
+    public static final long FREE_REQUEST_COOLDOWN_MS = 2 * 60 * 1000L; // Cooldown 2 menit untuk request gratis
     public static final long SESSION_TIMEOUT_MS = 10 * 60 * 1000L; // 10 menit
     private static final String KEY_UPVOTED_SET = "upvoted_firebase_keys";
 
@@ -1104,35 +1107,71 @@ public class PengunjungActivity extends AppCompatActivity {
         View dialogView = getLayoutInflater().inflate(R.layout.dialog_checkout_order, null);
         TextView tvItems = dialogView.findViewById(R.id.tvDialogOrderItems);
         TextView tvTotal = dialogView.findViewById(R.id.tvDialogOrderTotal);
+        TextView btnPayQris = dialogView.findViewById(R.id.btnPayMethodQris);
+        TextView btnPayCashier = dialogView.findViewById(R.id.btnPayMethodCashier);
         EditText etOrderNotes = dialogView.findViewById(R.id.etDialogOrderNotes);
         tvItems.setText(summary);
         tvTotal.setText("Total: Rp " + nf.format(finalTotal));
 
+        final boolean[] useQris = new boolean[]{true};
+        Runnable refreshPayToggle = () -> {
+            btnPayQris.setBackgroundResource(useQris[0] ? R.drawable.bg_pill_green : R.drawable.bg_pill_dark);
+            btnPayQris.setTextColor(ContextCompat.getColor(this,
+                    useQris[0] ? R.color.vh_accent_green : R.color.vh_text_secondary));
+            btnPayCashier.setBackgroundResource(!useQris[0] ? R.drawable.bg_pill_amber : R.drawable.bg_pill_dark);
+            btnPayCashier.setTextColor(ContextCompat.getColor(this,
+                    !useQris[0] ? R.color.vh_accent_amber : R.color.vh_text_secondary));
+        };
+        btnPayQris.setOnClickListener(v -> { useQris[0] = true; refreshPayToggle.run(); });
+        btnPayCashier.setOnClickListener(v -> { useQris[0] = false; refreshPayToggle.run(); });
+
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Konfirmasi Pesanan (" + myTable + ")")
+                .setTitle("Checkout Pesanan (" + myTable + ")")
                 .setView(dialogView)
-                .setPositiveButton("Kirim Pesanan", (dialog, which) -> {
+                .setPositiveButton("Lanjutkan →", (dialog, which) -> {
                     String notes = etOrderNotes.getText().toString().trim();
-                    String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-                    CafeOrderModel order = new CafeOrderModel(
-                            myTable,
-                            myName,
-                            summary,
-                            finalCount,
-                            finalTotal,
-                            notes,
-                            CafeOrderModel.STATUS_WAITING,
-                            timeStr,
-                            System.currentTimeMillis()
-                    );
-                    firebaseRepo.submitOrder(order);
-                    int currentTokens = prefs.getInt(KEY_PRIORITY_TOKENS, 0);
-                    prefs.edit().putInt(KEY_PRIORITY_TOKENS, currentTokens + 1).apply();
-                    cartMap.clear();
-                    menuAdapter.notifyDataSetChanged();
-                    updateCartBarUI();
-                    Toast.makeText(this, "Pesanan terkirim! Kamu dapat +1 Token Priority Request Lagu.", Toast.LENGTH_LONG).show();
-                    bottomNavPengunjung.setSelectedItemId(R.id.nav_history);
+                    long nowMs = System.currentTimeMillis();
+                    String txCode = CafeOrderModel.generateOrderCode(nowMs);
+
+                    Runnable finalizeOrder = () -> {
+                        String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+                        CafeOrderModel order = new CafeOrderModel(
+                                myTable,
+                                myName,
+                                summary,
+                                finalCount,
+                                finalTotal,
+                                notes,
+                                CafeOrderModel.STATUS_WAITING,
+                                timeStr,
+                                nowMs
+                        );
+                        order.setOrderCode(txCode);
+                        order.setPaymentMethod(useQris[0] ? CafeOrderModel.PAY_METHOD_QRIS : CafeOrderModel.PAY_METHOD_CASHIER);
+                        order.setPaymentStatus(useQris[0] ? CafeOrderModel.PAY_STATUS_PAID : CafeOrderModel.PAY_STATUS_UNPAID);
+
+                        firebaseRepo.submitOrder(order);
+                        int currentTokens = prefs.getInt(KEY_PRIORITY_TOKENS, 0);
+                        prefs.edit().putInt(KEY_PRIORITY_TOKENS, currentTokens + 1).apply();
+                        cartMap.clear();
+                        menuAdapter.notifyDataSetChanged();
+                        updateCartBarUI();
+                        Toast.makeText(this, "Pesanan berhasil! Kamu dapat +1 Token Priority Request.", Toast.LENGTH_LONG).show();
+                        bottomNavPengunjung.setSelectedItemId(R.id.nav_history);
+                        QrisPaymentHelper.showOrderReceiptDialog(this, order);
+                    };
+
+                    if (useQris[0]) {
+                        QrisPaymentHelper.showQrisPaymentDialog(
+                                this,
+                                txCode,
+                                "Pesanan " + myTable,
+                                finalTotal,
+                                finalizeOrder
+                        );
+                    } else {
+                        finalizeOrder.run();
+                    }
                 })
                 .setNegativeButton("Batal", null)
                 .show();

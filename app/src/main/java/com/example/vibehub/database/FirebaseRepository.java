@@ -556,6 +556,9 @@ public class FirebaseRepository {
     public void updateOrderStatus(String firebaseKey, String newStatus) {
         if (firebaseKey != null) {
             ordersRef.child(firebaseKey).child("status").setValue(newStatus);
+            if (CafeOrderModel.STATUS_DONE.equals(newStatus)) {
+                ordersRef.child(firebaseKey).child("paymentStatus").setValue(CafeOrderModel.PAY_STATUS_PAID);
+            }
         }
     }
 

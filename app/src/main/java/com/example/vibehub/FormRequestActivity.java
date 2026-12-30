@@ -14,6 +14,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.vibehub.database.DatabaseHelper;
 import com.example.vibehub.database.FirebaseRepository;
+import com.example.vibehub.database.QrisPaymentHelper;
+import com.example.vibehub.model.CafeOrderModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
 import com.google.android.material.button.MaterialButton;
@@ -39,7 +41,7 @@ public class FormRequestActivity extends AppCompatActivity {
     private Spinner spinnerSongs;
     private EditText etFormName, etFormNotes;
     private MaterialCardView cardPriorityOption;
-    private TextView tvPriorityTokenInfo;
+    private TextView tvPriorityCardHeader, tvPriorityTokenInfo, btnTopUpPriorityQris;
     private MaterialSwitch switchUsePriority;
     private MaterialButton btnSubmitRequest;
     private ArrayAdapter<SongModel> spinnerAdapter;
@@ -80,7 +82,9 @@ public class FormRequestActivity extends AppCompatActivity {
         etFormName = findViewById(R.id.etFormName);
         etFormNotes = findViewById(R.id.etFormNotes);
         cardPriorityOption = findViewById(R.id.cardPriorityOption);
+        tvPriorityCardHeader = findViewById(R.id.tvPriorityCardHeader);
         tvPriorityTokenInfo = findViewById(R.id.tvPriorityTokenInfo);
+        btnTopUpPriorityQris = findViewById(R.id.btnTopUpPriorityQris);
         switchUsePriority = findViewById(R.id.switchUsePriority);
         btnSubmitRequest = findViewById(R.id.btnSubmitRequest);
     }
@@ -157,6 +161,7 @@ public class FormRequestActivity extends AppCompatActivity {
         if (editRequestItem != null) {
             tvFormHeaderTitle.setText("Edit Catatan Request");
             btnSubmitRequest.setText("Simpan Perubahan");
+            if (cardPriorityOption != null) cardPriorityOption.setVisibility(View.GONE);
             etFormName.setText(editRequestItem.getRequesterName());
             lockedTableNumber = editRequestItem.getTableNumber();
             etFormNotes.setText(editRequestItem.getNotes());
@@ -171,18 +176,50 @@ public class FormRequestActivity extends AppCompatActivity {
         } else {
             etFormName.setText(prefs.getString(PengunjungActivity.KEY_USER_NAME, "Hasbi"));
             lockedTableNumber = prefs.getString(PengunjungActivity.KEY_TABLE_NUM, "Meja 04");
-            availablePriorityTokens = prefs.getInt(PengunjungActivity.KEY_PRIORITY_TOKENS, 0);
-            if (availablePriorityTokens > 0 && cardPriorityOption != null) {
-                cardPriorityOption.setVisibility(View.VISIBLE);
-                tvPriorityTokenInfo.setText("Naikkan lagu ke antrean teratas (Sisa " + availablePriorityTokens + " token)");
-                switchUsePriority.setChecked(true);
-            }
+            refreshPriorityCardUI();
             selectPreselectedSongIfAny();
+        }
+    }
+
+    private void refreshPriorityCardUI() {
+        availablePriorityTokens = prefs.getInt(PengunjungActivity.KEY_PRIORITY_TOKENS, 0);
+        if (cardPriorityOption == null) return;
+        cardPriorityOption.setVisibility(View.VISIBLE);
+        if (availablePriorityTokens > 0) {
+            if (tvPriorityCardHeader != null) tvPriorityCardHeader.setText("TOKEN PRIORITY TERSEDIA");
+            tvPriorityTokenInfo.setText("Naik ke posisi #1 & lewati jeda anti-spam (Sisa " + availablePriorityTokens + " token)");
+            switchUsePriority.setVisibility(View.VISIBLE);
+            switchUsePriority.setChecked(true);
+            if (btnTopUpPriorityQris != null) btnTopUpPriorityQris.setVisibility(View.GONE);
+        } else {
+            if (tvPriorityCardHeader != null) tvPriorityCardHeader.setText("PRIORITY REQUEST (LEWATI ANTREAN)");
+            tvPriorityTokenInfo.setText("Top-up Rp 5.000 via QRIS (80% Kafe / 20% Platform) atau gratis dari pesan menu");
+            switchUsePriority.setChecked(false);
+            switchUsePriority.setVisibility(View.GONE);
+            if (btnTopUpPriorityQris != null) btnTopUpPriorityQris.setVisibility(View.VISIBLE);
         }
     }
 
     private void setupListeners() {
         btnFormBack.setOnClickListener(v -> finish());
+
+        if (btnTopUpPriorityQris != null) {
+            btnTopUpPriorityQris.setOnClickListener(v -> {
+                String txCode = CafeOrderModel.generateOrderCode(System.currentTimeMillis());
+                QrisPaymentHelper.showQrisPaymentDialog(
+                        this,
+                        txCode,
+                        "Top-Up 1x Priority Song Pass",
+                        5000,
+                        () -> {
+                            int cur = prefs.getInt(PengunjungActivity.KEY_PRIORITY_TOKENS, 0);
+                            prefs.edit().putInt(PengunjungActivity.KEY_PRIORITY_TOKENS, cur + 1).apply();
+                            refreshPriorityCardUI();
+                            Toast.makeText(this, "Pembayaran QRIS berhasil! +1 Token Priority aktif.", Toast.LENGTH_SHORT).show();
+                        }
+                );
+            });
+        }
 
         btnSubmitRequest.setOnClickListener(v -> {
             String name = etFormName.getText().toString().trim();
@@ -232,16 +269,32 @@ public class FormRequestActivity extends AppCompatActivity {
                 boolean usePriority = availablePriorityTokens > 0
                         && switchUsePriority != null
                         && switchUsePriority.isChecked();
+
+                // Cooldown anti-spam untuk request reguler gratis (Priority otomatis bypass)
+                long nowMs = System.currentTimeMillis();
+                if (!usePriority) {
+                    long lastFreeMs = prefs.getLong(PengunjungActivity.KEY_LAST_FREE_REQUEST_MS, 0L);
+                    long elapsed = nowMs - lastFreeMs;
+                    if (lastFreeMs > 0L && elapsed < PengunjungActivity.FREE_REQUEST_COOLDOWN_MS) {
+                        long remainSec = Math.max(1L, (PengunjungActivity.FREE_REQUEST_COOLDOWN_MS - elapsed) / 1000L);
+                        Toast.makeText(this,
+                                "Jeda anti-spam aktif (" + remainSec + " detik lagi). Gunakan Priority Request untuk langsung masuk antrean #1!",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                }
+
                 newReq.setPriority(usePriority);
                 newReq.setCoverUrl(selectedSong.getCoverUrl());
                 newReq.setAudioUrl(selectedSong.getAudioUrl());
                 newReq.setYoutubeVideoId(selectedSong.getYoutubeVideoId());
-                newReq.setTimestamp(System.currentTimeMillis());
+                newReq.setTimestamp(nowMs);
                 firebaseRepo.submitRequest(newReq);
                 if (usePriority) {
                     prefs.edit().putInt(PengunjungActivity.KEY_PRIORITY_TOKENS, Math.max(0, availablePriorityTokens - 1)).apply();
                     Toast.makeText(this, "Lagu Priority berhasil masuk antrean teratas!", Toast.LENGTH_SHORT).show();
                 } else {
+                    prefs.edit().putLong(PengunjungActivity.KEY_LAST_FREE_REQUEST_MS, nowMs).apply();
                     Toast.makeText(this, "Lagu berhasil dikirim ke antrean kafe!", Toast.LENGTH_SHORT).show();
                 }
                 finish();

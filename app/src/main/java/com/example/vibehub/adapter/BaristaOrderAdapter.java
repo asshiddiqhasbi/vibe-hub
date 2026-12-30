@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.vibehub.R;
+import com.example.vibehub.database.QrisPaymentHelper;
 import com.example.vibehub.model.CafeOrderModel;
 import com.google.android.material.button.MaterialButton;
 
@@ -18,7 +19,7 @@ import java.util.List;
 
 /**
  * Adapter daftar pesanan kafe untuk Mode Barista (dengan tombol aksi status)
- * dan Mode Pengunjung (read-only tracker di tab Meja Saya).
+ * dan Mode Pengunjung (tracker + buka struk digital di tab Meja Saya).
  */
 public class BaristaOrderAdapter extends RecyclerView.Adapter<BaristaOrderAdapter.OrderViewHolder> {
 
@@ -51,17 +52,29 @@ public class BaristaOrderAdapter extends RecyclerView.Adapter<BaristaOrderAdapte
     @Override
     public void onBindViewHolder(@NonNull OrderViewHolder holder, int position) {
         CafeOrderModel order = orders.get(position);
-        String header = order.getTableNumber() + " • " + order.getCustomerName();
+        String header = order.getTableNumber() + " • " + order.getOrderCode();
         holder.tvOrderTable.setText(header);
         holder.tvOrderItems.setText(order.getItemsSummary());
         holder.tvOrderTotal.setText(order.getFormattedTotal());
-        holder.tvOrderTime.setText(order.getCreatedAt() != null ? order.getCreatedAt() : "");
+
+        String timeText = order.getCreatedAt() != null ? order.getCreatedAt() : "";
+        holder.tvOrderTime.setText(timeText.isEmpty() ? "Ketuk untuk struk" : timeText + " • Struk Digital");
 
         if (order.getNotes() != null && !order.getNotes().trim().isEmpty()) {
             holder.tvOrderNotes.setVisibility(View.VISIBLE);
             holder.tvOrderNotes.setText("Catatan: “" + order.getNotes().trim() + "”");
         } else {
             holder.tvOrderNotes.setVisibility(View.GONE);
+        }
+
+        // Payment Badge
+        holder.tvOrderPaymentBadge.setText(order.getPaymentBadgeLabel());
+        if (order.isPaid()) {
+            holder.tvOrderPaymentBadge.setBackgroundResource(R.drawable.bg_pill_green);
+            holder.tvOrderPaymentBadge.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_green));
+        } else {
+            holder.tvOrderPaymentBadge.setBackgroundResource(R.drawable.bg_pill_dark);
+            holder.tvOrderPaymentBadge.setTextColor(ContextCompat.getColor(context, R.color.vh_text_secondary));
         }
 
         String status = order.getStatus() != null ? order.getStatus() : CafeOrderModel.STATUS_WAITING;
@@ -81,25 +94,31 @@ public class BaristaOrderAdapter extends RecyclerView.Adapter<BaristaOrderAdapte
             holder.tvOrderStatus.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_amber));
         }
 
+        holder.itemView.setOnClickListener(v ->
+                QrisPaymentHelper.showOrderReceiptDialog(context, order));
+
         if (!isBaristaMode || CafeOrderModel.STATUS_DONE.equals(status)) {
             holder.btnOrderNextStatus.setVisibility(View.GONE);
         } else {
             holder.btnOrderNextStatus.setVisibility(View.VISIBLE);
             final String nextStatus;
             if (CafeOrderModel.STATUS_WAITING.equals(status)) {
-                holder.btnOrderNextStatus.setText("Proses Pesanan");
+                holder.btnOrderNextStatus.setText("Proses");
                 holder.btnOrderNextStatus.setBackgroundTintList(
                         ContextCompat.getColorStateList(context, R.color.vh_accent_purple));
+                holder.btnOrderNextStatus.setTextColor(ContextCompat.getColor(context, R.color.vh_on_accent));
                 nextStatus = CafeOrderModel.STATUS_PREPARING;
             } else if (CafeOrderModel.STATUS_PREPARING.equals(status)) {
-                holder.btnOrderNextStatus.setText("Siap Diantar");
+                holder.btnOrderNextStatus.setText("Siap Antar");
                 holder.btnOrderNextStatus.setBackgroundTintList(
                         ContextCompat.getColorStateList(context, R.color.vh_accent_green));
+                holder.btnOrderNextStatus.setTextColor(ContextCompat.getColor(context, R.color.vh_on_accent));
                 nextStatus = CafeOrderModel.STATUS_READY;
             } else {
-                holder.btnOrderNextStatus.setText("Tandai Selesai");
+                holder.btnOrderNextStatus.setText("Selesai");
                 holder.btnOrderNextStatus.setBackgroundTintList(
-                        ContextCompat.getColorStateList(context, R.color.vh_surface_alt));
+                        ContextCompat.getColorStateList(context, R.color.vh_accent_amber));
+                holder.btnOrderNextStatus.setTextColor(ContextCompat.getColor(context, R.color.vh_on_accent));
                 nextStatus = CafeOrderModel.STATUS_DONE;
             }
             holder.btnOrderNextStatus.setOnClickListener(v -> {
@@ -114,12 +133,13 @@ public class BaristaOrderAdapter extends RecyclerView.Adapter<BaristaOrderAdapte
     }
 
     static class OrderViewHolder extends RecyclerView.ViewHolder {
-        TextView tvOrderTable, tvOrderStatus, tvOrderItems, tvOrderNotes, tvOrderTotal, tvOrderTime;
+        TextView tvOrderTable, tvOrderPaymentBadge, tvOrderStatus, tvOrderItems, tvOrderNotes, tvOrderTotal, tvOrderTime;
         MaterialButton btnOrderNextStatus;
 
         public OrderViewHolder(@NonNull View itemView) {
             super(itemView);
             tvOrderTable = itemView.findViewById(R.id.tvOrderTable);
+            tvOrderPaymentBadge = itemView.findViewById(R.id.tvOrderPaymentBadge);
             tvOrderStatus = itemView.findViewById(R.id.tvOrderStatus);
             tvOrderItems = itemView.findViewById(R.id.tvOrderItems);
             tvOrderNotes = itemView.findViewById(R.id.tvOrderNotes);
