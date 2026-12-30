@@ -1135,41 +1135,67 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         catAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown_dark);
         spCategory.setAdapter(catAdapter);
 
-        new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog addMenuDialog = new MaterialAlertDialogBuilder(this)
                 .setTitle("Tambah Menu Kafe Baru")
                 .setView(dialogView)
-                .setPositiveButton("Simpan Menu", (dialog, which) -> {
-                    String name = etName.getText().toString().trim();
-                    String priceStr = etPrice.getText().toString().trim();
-                    String desc = etDesc.getText().toString().trim();
-                    String cat = (String) spCategory.getSelectedItem();
-
-                    if (name.isEmpty() || priceStr.isEmpty()) {
-                        Toast.makeText(this, "Nama dan harga menu wajib diisi", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    int price = 25000;
-                    try {
-                        price = Math.max(1000, Integer.parseInt(priceStr));
-                    } catch (NumberFormatException ignored) {}
-
-                    int id = (int) (System.currentTimeMillis() % 100000);
-                    MenuItemModel newItem = new MenuItemModel(
-                            id,
-                            name,
-                            cat,
-                            price,
-                            desc.isEmpty() ? "Menu spesial kafe VibeHub" : desc,
-                            pendingMenuPhotoBase64,
-                            "#B45309",
-                            true
-                    );
-                    firebaseRepo.addMenuItem(newItem);
-                    pendingMenuPhotoBase64 = "";
-                    Toast.makeText(this, "Menu \"" + name + "\" ditambahkan!", Toast.LENGTH_SHORT).show();
-                })
+                .setPositiveButton("Simpan Menu", null)
                 .setNegativeButton("Batal", (d, w) -> pendingMenuPhotoBase64 = "")
-                .show();
+                .create();
+
+        addMenuDialog.show();
+        addMenuDialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String name = etName.getText().toString().trim();
+            String priceStr = etPrice.getText().toString().trim();
+            String desc = etDesc.getText().toString().trim();
+            String cat = (String) spCategory.getSelectedItem();
+
+            etName.setError(null);
+            etPrice.setError(null);
+
+            if (name.isEmpty()) {
+                etName.setError("Nama menu wajib diisi");
+                etName.requestFocus();
+                Toast.makeText(this, "Nama menu tidak boleh kosong", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (priceStr.isEmpty()) {
+                etPrice.setError("Harga menu wajib diisi");
+                etPrice.requestFocus();
+                Toast.makeText(this, "Harga menu tidak boleh kosong", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            int price;
+            try {
+                price = Integer.parseInt(priceStr);
+                if (price < 1000) {
+                    etPrice.setError("Minimal harga Rp 1.000");
+                    etPrice.requestFocus();
+                    Toast.makeText(this, "Minimal harga menu Rp 1.000", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            } catch (NumberFormatException e) {
+                etPrice.setError("Masukkan angka harga yang valid");
+                etPrice.requestFocus();
+                Toast.makeText(this, "Format harga tidak valid", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            int id = (int) (System.currentTimeMillis() % 100000);
+            MenuItemModel newItem = new MenuItemModel(
+                    id,
+                    name,
+                    cat,
+                    price,
+                    desc.isEmpty() ? "Menu spesial kafe VibeHub" : desc,
+                    pendingMenuPhotoBase64,
+                    "#B45309",
+                    true
+            );
+            firebaseRepo.addMenuItem(newItem);
+            pendingMenuPhotoBase64 = "";
+            Toast.makeText(this, "Menu \"" + name + "\" ditambahkan!", Toast.LENGTH_SHORT).show();
+            addMenuDialog.dismiss();
+        });
     }
 
     private void openMenuPhotoCropDialog(@Nullable Uri uri) {
