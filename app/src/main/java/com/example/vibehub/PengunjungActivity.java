@@ -105,7 +105,8 @@ public class PengunjungActivity extends AppCompatActivity {
     private boolean isAcceptingRequests = true;
 
     // Tabs
-    private LinearLayout tabQueue, tabCatalog, tabMenu, tabHistory;
+    private LinearLayout tabQueue, tabCatalog, tabMenu;
+    private View tabHistory;
     private BottomNavigationView bottomNavPengunjung;
     private FloatingActionButton fabRequest;
 
