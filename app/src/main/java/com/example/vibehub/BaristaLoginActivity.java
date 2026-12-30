@@ -88,7 +88,7 @@ public class BaristaLoginActivity extends AppCompatActivity {
             }
 
             boolean validUser = username.equalsIgnoreCase("barista") || username.equalsIgnoreCase("admin");
-            boolean validPin = pin.equals(cloudPin) || pin.equals(DEFAULT_PIN);
+            boolean validPin = pin.equals(cloudPin);
 
             if (validUser && validPin) {
                 prefs.edit()

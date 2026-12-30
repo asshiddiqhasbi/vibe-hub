@@ -9,6 +9,11 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioManager;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.media.ToneGenerator;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.text.Editable;
@@ -56,6 +61,7 @@ import com.example.vibehub.model.MenuItemModel;
 import com.example.vibehub.model.PlaybackStateModel;
 import com.example.vibehub.model.QueueRequestModel;
 import com.example.vibehub.model.SongModel;
+import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -93,7 +99,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
     // Tab 1: Player & Queue
     private ImageButton btnBaristaBack, btnBaristaTheme, btnHostShuffle, btnHostRestart, btnHostPlayPause, btnHostNext, btnHostRepeat;
-    private TextView btnBaristaQr, btnBaristaLogout, btnBaristaAddSong, tvRequestStatusDesc;
+    private TextView btnBaristaQr, btnBaristaPin, btnBaristaLogout, btnBaristaAddSong, tvRequestStatusDesc;
     private MaterialSwitch switchAcceptRequests;
     private MaterialCardView cardBaristaVinyl;
     private LinearLayout layoutHostPlayerBg;
@@ -285,8 +291,10 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 public void onOrdersUpdated(List<CafeOrderModel> orders) {
                     CafeOrderModel newlyArrived = null;
                     int activeCount = 0;
+                    int waitingCount = 0;
                     for (CafeOrderModel o : orders) {
                         if (o.isActive()) activeCount++;
+                        if (CafeOrderModel.STATUS_WAITING.equals(o.getStatus())) waitingCount++;
                         String key = o.getFirebaseKey();
                         if (key != null && !knownOrderKeys.contains(key)) {
                             knownOrderKeys.add(key);
@@ -301,11 +309,13 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                     baristaOrdersList.addAll(orders);
 
                     final int finalActiveCount = activeCount;
+                    final int finalWaitingCount = waitingCount;
                     final CafeOrderModel notifyOrder = newlyArrived;
                     runOnUiThread(() -> {
                         if (tvBaristaOrdersCount != null) {
                             tvBaristaOrdersCount.setText(finalActiveCount + " Pesanan Aktif");
                         }
+                        updateOrdersBadge(finalWaitingCount);
                         if (orderAdapter != null) orderAdapter.notifyDataSetChanged();
                         if (tvBaristaEmptyOrders != null) {
                             tvBaristaEmptyOrders.setVisibility(baristaOrdersList.isEmpty() ? View.VISIBLE : View.GONE);
@@ -314,6 +324,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                             rvBaristaOrders.setVisibility(baristaOrdersList.isEmpty() ? View.GONE : View.VISIBLE);
                         }
                         if (notifyOrder != null) {
+                            playOrderAlertSound();
                             Toast.makeText(BaristaActivity.this,
                                     "Pesanan baru dari " + notifyOrder.getTableNumber() + ": " + notifyOrder.getItemsSummary(),
                                     Toast.LENGTH_LONG).show();
@@ -403,6 +414,7 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
 
         btnBaristaBack = findViewById(R.id.btnBaristaBack);
         btnBaristaQr = findViewById(R.id.btnBaristaQr);
+        btnBaristaPin = findViewById(R.id.btnBaristaPin);
         btnBaristaTheme = findViewById(R.id.btnBaristaTheme);
         btnBaristaLogout = findViewById(R.id.btnBaristaLogout);
         btnBaristaAddSong = findViewById(R.id.btnBaristaAddSong);
@@ -551,6 +563,9 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         }
         if (btnBaristaQr != null) {
             btnBaristaQr.setOnClickListener(v -> showTableQrDialog());
+        }
+        if (btnBaristaPin != null) {
+            btnBaristaPin.setOnClickListener(v -> showChangePinDialog());
         }
 
         bottomNavBarista.setOnItemSelectedListener(item -> {
@@ -737,6 +752,100 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
                 .setTitle("QR Code Meja Kafe")
                 .setView(qrView)
                 .setPositiveButton("Tutup", null)
+                .show();
+    }
+
+    private void updateOrdersBadge(int waitingCount) {
+        if (bottomNavBarista == null) return;
+        if (waitingCount > 0) {
+            BadgeDrawable badge = bottomNavBarista.getOrCreateBadge(R.id.nav_barista_orders);
+            badge.setVisible(true);
+            badge.setNumber(waitingCount);
+            badge.setBackgroundColor(ContextCompat.getColor(this, R.color.vh_danger));
+            badge.setBadgeTextColor(Color.WHITE);
+        } else {
+            bottomNavBarista.removeBadge(R.id.nav_barista_orders);
+        }
+    }
+
+    private void playOrderAlertSound() {
+        try {
+            Uri notifUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            if (notifUri != null) {
+                Ringtone ringtone = RingtoneManager.getRingtone(getApplicationContext(), notifUri);
+                if (ringtone != null) {
+                    ringtone.play();
+                    return;
+                }
+            }
+        } catch (Exception ignored) {}
+
+        try {
+            ToneGenerator toneGen = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85);
+            toneGen.startTone(ToneGenerator.TONE_PROP_BEEP2, 300);
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(toneGen::release, 400);
+        } catch (Exception ignored) {}
+    }
+
+    private void showChangePinDialog() {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_change_pin, null);
+        EditText etOldPin = dialogView.findViewById(R.id.etOldPin);
+        EditText etNewPin = dialogView.findViewById(R.id.etNewPin);
+        EditText etConfirmNewPin = dialogView.findViewById(R.id.etConfirmNewPin);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Ganti PIN Barista")
+                .setMessage("PIN digunakan untuk masuk ke Mode Barista di perangkat ini maupun perangkat kasir lain.")
+                .setView(dialogView)
+                .setPositiveButton("Simpan PIN", (dialog, which) -> {
+                    String oldPin = etOldPin.getText().toString().trim();
+                    String newPin = etNewPin.getText().toString().trim();
+                    String confirmPin = etConfirmNewPin.getText().toString().trim();
+
+                    if (oldPin.isEmpty()) {
+                        Toast.makeText(this, "PIN lama wajib diisi", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (newPin.length() < 4 || newPin.length() > 6) {
+                        Toast.makeText(this, "PIN baru harus 4–6 digit angka", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (!newPin.equals(confirmPin)) {
+                        Toast.makeText(this, "Konfirmasi PIN baru tidak cocok", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    firebaseRepo.fetchBaristaPin(new FirebaseRepository.PinCallback() {
+                        @Override
+                        public void onPinLoaded(String currentCloudPin) {
+                            if (!oldPin.equals(currentCloudPin)) {
+                                runOnUiThread(() -> Toast.makeText(BaristaActivity.this,
+                                        "PIN lama salah!", Toast.LENGTH_SHORT).show());
+                                return;
+                            }
+                            firebaseRepo.updateBaristaPin(newPin, new FirebaseRepository.ActionCallback() {
+                                @Override
+                                public void onSuccess() {
+                                    runOnUiThread(() -> Toast.makeText(BaristaActivity.this,
+                                            "PIN Barista berhasil diperbarui!", Toast.LENGTH_SHORT).show());
+                                }
+
+                                @Override
+                                public void onError(String message) {
+                                    runOnUiThread(() -> Toast.makeText(BaristaActivity.this,
+                                            "Gagal menyimpan PIN: " + message, Toast.LENGTH_SHORT).show());
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            runOnUiThread(() -> Toast.makeText(BaristaActivity.this,
+                                    "Gagal memverifikasi PIN: " + message, Toast.LENGTH_SHORT).show());
+                        }
+                    });
+                })
+                .setNegativeButton("Batal", null)
                 .show();
     }
 

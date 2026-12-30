@@ -78,6 +78,21 @@
             android:textSize="11sp"
             android:textStyle="bold" />
 
+        <TextView
+            android:id="@+id/btnBaristaPin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_pill_dark"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingHorizontal="9dp"
+            android:paddingVertical="6dp"
+            android:text="PIN"
+            android:textColor="@color/vh_text_primary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
         <ImageButton
             android:id="@+id/btnBaristaTheme"
             android:layout_width="34dp"

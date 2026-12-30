@@ -75,6 +75,7 @@ public class FirebaseRepository {
     private final DatabaseReference acceptRequestsRef;
     private final DatabaseReference playbackStateRef;
     private final DatabaseReference demoSeededRef;
+    private final DatabaseReference baristaPinRef;
     private final DatabaseReference menuRef;
     private final DatabaseReference ordersRef;
 
@@ -85,6 +86,7 @@ public class FirebaseRepository {
         this.acceptRequestsRef = instance.getReference(NODE_CONFIG).child("is_accepting_requests");
         this.playbackStateRef = instance.getReference(NODE_CONFIG).child("playback_state");
         this.demoSeededRef = instance.getReference(NODE_CONFIG).child("demo_queue_seeded");
+        this.baristaPinRef = instance.getReference(NODE_CONFIG).child("barista_pin");
         this.menuRef = instance.getReference(NODE_MENU);
         this.ordersRef = instance.getReference(NODE_ORDERS);
     }
@@ -561,6 +563,31 @@ public class FirebaseRepository {
         if (firebaseKey != null) {
             ordersRef.child(firebaseKey).removeValue();
         }
+    }
+
+    public interface PinCallback {
+        void onPinLoaded(String pin);
+        void onError(String message);
+    }
+
+    public interface ActionCallback {
+        void onSuccess();
+        void onError(String message);
+    }
+
+    public void fetchBaristaPin(PinCallback callback) {
+        baristaPinRef.get()
+                .addOnSuccessListener(snapshot -> {
+                    String val = snapshot.exists() ? String.valueOf(snapshot.getValue()).trim() : "";
+                    callback.onPinLoaded(val.isEmpty() ? "123456" : val);
+                })
+                .addOnFailureListener(e -> callback.onError(e.getMessage()));
+    }
+
+    public void updateBaristaPin(String newPin, ActionCallback callback) {
+        baristaPinRef.setValue(newPin)
+                .addOnSuccessListener(unused -> callback.onSuccess())
+                .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
     private void seedDefaultMenu() {
