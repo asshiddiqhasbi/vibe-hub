@@ -603,13 +603,32 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         rvBaristaCatalog.setAdapter(catalogAdapter);
 
         rvBaristaOrders.setLayoutManager(new LinearLayoutManager(this));
-        orderAdapter = new BaristaOrderAdapter(this, baristaOrdersList, true, (order, nextStatus) -> {
-            firebaseRepo.updateOrderStatus(order.getFirebaseKey(), nextStatus);
-            String label = CafeOrderModel.STATUS_PREPARING.equals(nextStatus) ? "Sedang Diproses"
-                    : CafeOrderModel.STATUS_READY.equals(nextStatus) ? "Siap Diantar" : "Selesai";
-            Toast.makeText(BaristaActivity.this,
-                    "Pesanan " + order.getTableNumber() + " -> " + label,
-                    Toast.LENGTH_SHORT).show();
+        orderAdapter = new BaristaOrderAdapter(this, baristaOrdersList, true, new BaristaOrderAdapter.OnOrderStatusActionListener() {
+            @Override
+            public void onConfirmCashierPayment(CafeOrderModel order) {
+                new MaterialAlertDialogBuilder(BaristaActivity.this)
+                        .setTitle("Konfirmasi Pembayaran Kasir")
+                        .setMessage("Tandai pesanan " + order.getTableNumber() + " (" + order.getOrderCode() + ") sebesar "
+                                + order.getFormattedTotal() + " sudah dibayar lunas di kasir?")
+                        .setPositiveButton("Ya, Sudah Lunas", (dialog, which) -> {
+                            firebaseRepo.confirmOrderCashierPayment(order.getFirebaseKey());
+                            Toast.makeText(BaristaActivity.this,
+                                    "Pembayaran " + order.getTableNumber() + " dikonfirmasi lunas! Silakan proses pesanan.",
+                                    Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("Batal", null)
+                        .show();
+            }
+
+            @Override
+            public void onAdvanceStatus(CafeOrderModel order, String nextStatus) {
+                firebaseRepo.updateOrderStatus(order.getFirebaseKey(), nextStatus);
+                String label = CafeOrderModel.STATUS_PREPARING.equals(nextStatus) ? "Sedang Diproses"
+                        : CafeOrderModel.STATUS_READY.equals(nextStatus) ? "Siap Diantar" : "Selesai";
+                Toast.makeText(BaristaActivity.this,
+                        "Pesanan " + order.getTableNumber() + " -> " + label,
+                        Toast.LENGTH_SHORT).show();
+            }
         });
         rvBaristaOrders.setAdapter(orderAdapter);
 

@@ -142,8 +142,10 @@ public class FirebaseRepository {
                     }
                 }
 
-                // Urutkan antrean: Priority di atas, lalu Vote terbanyak, lalu waktu masuk terlama (FIFO)
+                // Urutkan antrean: Bid Priority tertinggi di atas, lalu Priority, lalu Vote terbanyak, lalu FIFO
                 Collections.sort(queuedList, (a, b) -> {
+                    int cmpBid = Integer.compare(b.getPriorityBidAmount(), a.getPriorityBidAmount());
+                    if (cmpBid != 0) return cmpBid;
                     int cmpPriority = Boolean.compare(b.isPriority(), a.isPriority());
                     if (cmpPriority != 0) return cmpPriority;
                     int cmpVotes = Integer.compare(b.getVotes(), a.getVotes());
@@ -574,6 +576,12 @@ public class FirebaseRepository {
             if (CafeOrderModel.STATUS_DONE.equals(newStatus)) {
                 ordersRef.child(firebaseKey).child("paymentStatus").setValue(CafeOrderModel.PAY_STATUS_PAID);
             }
+        }
+    }
+
+    public void confirmOrderCashierPayment(String firebaseKey) {
+        if (firebaseKey != null) {
+            ordersRef.child(firebaseKey).child("paymentStatus").setValue(CafeOrderModel.PAY_STATUS_PAID);
         }
     }
 

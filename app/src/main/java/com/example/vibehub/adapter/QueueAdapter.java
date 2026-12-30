@@ -86,9 +86,10 @@ public class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.QueueViewHol
             } catch (Exception ignored) {}
         }
 
-        if (item.isPriority()) {
+        if (item.isPriority() || item.getPriorityBidAmount() > 0) {
             holder.tvUpNextBadge.setVisibility(View.VISIBLE);
-            holder.tvUpNextBadge.setText("PRIORITY");
+            int bid = item.getPriorityBidAmount();
+            holder.tvUpNextBadge.setText(bid >= 1000 ? "PRIORITY • Rp " + (bid / 1000) + "rb" : "PRIORITY");
             holder.tvUpNextBadge.setBackgroundResource(R.drawable.bg_pill_amber);
             holder.tvUpNextBadge.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_amber));
             holder.tvRankNumber.setTextColor(ContextCompat.getColor(context, R.color.vh_accent_amber));

@@ -56,7 +56,12 @@ public class BaristaQueueAdapter extends RecyclerView.Adapter<BaristaQueueAdapte
         holder.tvBaristaRank.setText(String.valueOf(position + 1));
         holder.tvBaristaSongTitle.setText(item.getSongTitle());
         if (holder.tvBaristaPriorityBadge != null) {
-            holder.tvBaristaPriorityBadge.setVisibility(item.isPriority() ? View.VISIBLE : View.GONE);
+            boolean isPrio = item.isPriority() || item.getPriorityBidAmount() > 0;
+            holder.tvBaristaPriorityBadge.setVisibility(isPrio ? View.VISIBLE : View.GONE);
+            if (isPrio) {
+                int bid = item.getPriorityBidAmount();
+                holder.tvBaristaPriorityBadge.setText(bid >= 1000 ? "PRIORITY • Rp " + (bid / 1000) + "rb" : "PRIORITY");
+            }
         }
         holder.tvBaristaArtist.setText(item.getArtist() + " • " + item.getTableNumber() + " • ▲ " + item.getVotes());
 

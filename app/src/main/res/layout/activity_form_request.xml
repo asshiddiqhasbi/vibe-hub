@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -13,7 +13,7 @@
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
         android:paddingTop="16dp"
-        android:paddingBottom="28dp">
+        android:paddingBottom="32dp">
 
         <!-- Header -->
         <LinearLayout
@@ -34,12 +34,25 @@
 
             <TextView
                 android:id="@+id/tvFormHeaderTitle"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
+                android:layout_weight="1"
                 android:text="Request Lagu Baru"
                 android:textColor="@color/vh_text_primary"
                 android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvFormTablePill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_cyan"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="Meja 04"
+                android:textColor="@color/vh_accent_cyan"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -47,7 +60,7 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="18dp"
             app:cardBackgroundColor="@color/vh_surface"
             app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
@@ -63,25 +76,173 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PILIH LAGU DARI KATALOG"
-                    android:textColor="@color/vh_accent_cyan"
+                    android:text="LAGU YANG DIMINTA"
+                    android:textColor="@color/vh_accent_green"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
-                <Spinner
-                    android:id="@+id/spinnerSongs"
+                <!-- Selected Song Preview Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardSelectedSong"
                     android:layout_width="match_parent"
-                    android:layout_height="50dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_input_dark"
-                    android:paddingHorizontal="12dp"
-                    android:popupBackground="@color/vh_surface_alt" />
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/vh_surface_alt"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/vh_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="10dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
+                            app:cardBackgroundColor="@color/vh_accent_green_soft"
+                            app:cardCornerRadius="10dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent">
+
+                                <ImageView
+                                    android:id="@+id/ivSelectedSongCover"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:contentDescription="Cover Lagu"
+                                    android:scaleType="centerCrop"
+                                    android:visibility="gone" />
+
+                                <TextView
+                                    android:id="@+id/tvSelectedSongInitial"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center"
+                                    android:text="♪"
+                                    android:textColor="@color/vh_accent_green"
+                                    android:textSize="18sp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvSelectedSongTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Nina"
+                                android:textColor="@color/vh_text_primary"
+                                android:textSize="14.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvSelectedSongMeta"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text=". Feast • Indie • 04:12"
+                                android:textColor="@color/vh_text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/btnChangeSelectedSong"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_dark"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="6dp"
+                            android:text="Ganti"
+                            android:textColor="@color/vh_text_primary"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Inline Unified Search (YouTube + Catalog) -->
+                <LinearLayout
+                    android:id="@+id/layoutSongPicker"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:background="@drawable/bg_input_dark"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="Cari Lagu"
+                            android:src="@drawable/ic_search"
+                            app:tint="@color/vh_text_muted" />
+
+                        <EditText
+                            android:id="@+id/etFormSongSearch"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:background="@null"
+                            android:hint="Cari lagu di YouTube atau katalog..."
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:textColor="@color/vh_text_primary"
+                            android:textColorHint="@color/vh_text_muted"
+                            android:textSize="13.5sp" />
+
+                        <ProgressBar
+                            android:id="@+id/progressFormYtSearch"
+                            style="?android:attr/progressBarStyleSmall"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:indeterminateTint="@color/vh_accent_green"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvFormSongResults"
+                        android:layout_width="match_parent"
+                        android:layout_height="220dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_input_dark"
+                        android:clipToPadding="false"
+                        android:nestedScrollingEnabled="true"
+                        android:paddingVertical="4dp" />
+                </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="NAMA PENGUNJUNG"
+                    android:text="NAMA PENGUNJUNG / PANGGILAN"
                     android:textColor="@color/vh_text_muted"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -92,7 +253,7 @@
                     android:layout_height="48dp"
                     android:layout_marginTop="6dp"
                     android:background="@drawable/bg_input_dark"
-                    android:hint="Contoh: Hasbi"
+                    android:hint="Contoh: Hasbi (bisa buat kenalan antar meja)"
                     android:inputType="textPersonName"
                     android:paddingHorizontal="14dp"
                     android:textColor="@color/vh_text_primary"
@@ -111,11 +272,11 @@
                 <EditText
                     android:id="@+id/etFormNotes"
                     android:layout_width="match_parent"
-                    android:layout_height="96dp"
+                    android:layout_height="88dp"
                     android:layout_marginTop="6dp"
                     android:background="@drawable/bg_input_dark"
                     android:gravity="top|start"
-                    android:hint="Tulis ucapan atau pesan untuk meja lain..."
+                    android:hint="Tulis ucapan, sapaan, atau dedikasi untuk meja lain..."
                     android:inputType="textMultiLine"
                     android:maxLength="150"
                     android:padding="14dp"
@@ -123,15 +284,14 @@
                     android:textColorHint="@color/vh_text_muted"
                     android:textSize="13.5sp" />
 
-                <!-- Priority Request & Top-Up QRIS Card -->
+                <!-- Priority Bidding Card (Min Rp 5.000, Bid tertinggi di posisi #1) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardPriorityOption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:visibility="visible"
                     app:cardBackgroundColor="@color/vh_surface_alt"
-                    app:cardCornerRadius="14dp"
+                    app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/vh_accent_amber_stroke"
                     app:strokeWidth="1.2dp">
@@ -140,62 +300,159 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:paddingHorizontal="14dp"
-                        android:paddingVertical="12dp">
+                        android:padding="14dp">
 
-                        <LinearLayout
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="PRIORITY BID • NAIK KE POSISI #1"
+                            android:textColor="@color/vh_accent_amber"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvPriorityTokenInfo"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_marginTop="3dp"
+                            android:text="Mulai Rp 5.000. Nominal bid lebih tinggi otomatis mendahului antrean lain."
+                            android:textColor="@color/vh_text_secondary"
+                            android:textSize="12sp" />
 
-                            <LinearLayout
+                        <!-- Bonus Token Switch Row (Tampil hanya jika punya token gratis dari order menu) -->
+                        <LinearLayout
+                            android:id="@+id/rowBonusToken"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_pill_green"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="6dp"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:id="@+id/tvBonusTokenLabel"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginEnd="8dp"
                                 android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tvPriorityCardHeader"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="PRIORITY REQUEST (POTONG ANTREAN)"
-                                    android:textColor="@color/vh_accent_amber"
-                                    android:textSize="10.5sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/tvPriorityTokenInfo"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Top-up via QRIS Rp 5.000 atau gratis dari pesan menu kafe"
-                                    android:textColor="@color/vh_text_secondary"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
+                                android:text="Pakai Token Bonus Gratis (Setara Bid Rp 5rb)"
+                                android:textColor="@color/vh_accent_green"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
 
                             <com.google.android.material.materialswitch.MaterialSwitch
                                 android:id="@+id/switchUsePriority"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:checked="false"
-                                android:visibility="gone" />
+                                android:checked="true" />
+                        </LinearLayout>
+
+                        <!-- Quick Bid Presets -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
 
                             <TextView
-                                android:id="@+id/btnTopUpPriorityQris"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
+                                android:id="@+id/btnBid5k"
+                                android:layout_width="0dp"
+                                android:layout_height="34dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
                                 android:background="@drawable/bg_pill_amber"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="7dp"
-                                android:text="QRIS Rp 5rb"
+                                android:gravity="center"
+                                android:text="Rp 5rb"
                                 android:textColor="@color/vh_accent_amber"
-                                android:textSize="11.5sp"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnBid10k"
+                                android:layout_width="0dp"
+                                android:layout_height="34dp"
+                                android:layout_marginHorizontal="3dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_pill_dark"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Rp 10rb"
+                                android:textColor="@color/vh_text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnBid20k"
+                                android:layout_width="0dp"
+                                android:layout_height="34dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_pill_dark"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Rp 20rb"
+                                android:textColor="@color/vh_text_primary"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
+                        <!-- Custom Nominal + Pay QRIS -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <EditText
+                                android:id="@+id/etPriorityBidAmount"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_input_dark"
+                                android:hint="Min. 5000"
+                                android:inputType="number"
+                                android:paddingHorizontal="12dp"
+                                android:text="5000"
+                                android:textColor="@color/vh_text_primary"
+                                android:textColorHint="@color/vh_text_muted"
+                                android:textSize="13.5sp" />
+
+                            <TextView
+                                android:id="@+id/btnPayPriorityBid"
+                                android:layout_width="wrap_content"
+                                android:layout_height="42dp"
+                                android:background="@drawable/bg_pill_amber"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:paddingHorizontal="14dp"
+                                android:text="Bayar Bid QRIS"
+                                android:textColor="@color/vh_accent_amber"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvBidPaidStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_pill_green"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="6dp"
+                            android:text="Bid Priority Lunas: Rp 10.000 • Siap masuk posisi #1"
+                            android:textColor="@color/vh_accent_green"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -203,17 +460,20 @@
                     android:id="@+id/btnSubmitRequest"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
-                    android:layout_marginTop="22dp"
+                    android:layout_marginTop="20dp"
                     android:background="@drawable/bg_btn_gradient_green"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="Kirim ke Antrean Kafe"
                     android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="14.5sp"
+                    android:textColor="@color/vh_on_accent"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     app:backgroundTint="@null"
                     app:cornerRadius="14dp" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

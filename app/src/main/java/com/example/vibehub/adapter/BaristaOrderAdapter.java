@@ -24,6 +24,7 @@ import java.util.List;
 public class BaristaOrderAdapter extends RecyclerView.Adapter<BaristaOrderAdapter.OrderViewHolder> {
 
     public interface OnOrderStatusActionListener {
+        void onConfirmCashierPayment(CafeOrderModel order);
         void onAdvanceStatus(CafeOrderModel order, String nextStatus);
     }
 
@@ -99,6 +100,16 @@ public class BaristaOrderAdapter extends RecyclerView.Adapter<BaristaOrderAdapte
 
         if (!isBaristaMode || CafeOrderModel.STATUS_DONE.equals(status)) {
             holder.btnOrderNextStatus.setVisibility(View.GONE);
+        } else if (!order.isPaid() && CafeOrderModel.STATUS_WAITING.equals(status)) {
+            // SOP Kasir: konfirmasi pembayaran lunas dulu sebelum pesanan bisa diproses
+            holder.btnOrderNextStatus.setVisibility(View.VISIBLE);
+            holder.btnOrderNextStatus.setText("Konfirmasi Bayar");
+            holder.btnOrderNextStatus.setBackgroundTintList(
+                    ContextCompat.getColorStateList(context, R.color.vh_accent_amber));
+            holder.btnOrderNextStatus.setTextColor(ContextCompat.getColor(context, R.color.vh_on_accent));
+            holder.btnOrderNextStatus.setOnClickListener(v -> {
+                if (listener != null) listener.onConfirmCashierPayment(order);
+            });
         } else {
             holder.btnOrderNextStatus.setVisibility(View.VISIBLE);
             final String nextStatus;

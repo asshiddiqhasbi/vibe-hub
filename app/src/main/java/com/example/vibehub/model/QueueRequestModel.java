@@ -30,6 +30,7 @@ public class QueueRequestModel implements Serializable {
     private boolean isUpvotedByMe;
     private boolean isMyRequest;
     private boolean priority;
+    private int priorityBidAmount;
     private String status;
     private String createdAt;
     private long timestamp;
@@ -212,6 +213,15 @@ public class QueueRequestModel implements Serializable {
 
     public void setPriority(boolean priority) {
         this.priority = priority;
+    }
+
+    public int getPriorityBidAmount() {
+        if (priorityBidAmount > 0) return priorityBidAmount;
+        return priority ? 5000 : 0;
+    }
+
+    public void setPriorityBidAmount(int priorityBidAmount) {
+        this.priorityBidAmount = Math.max(0, priorityBidAmount);
     }
 
     public String getStatus() {
