@@ -1124,9 +1124,11 @@ public class BaristaActivity extends AppCompatActivity implements BaristaAudioSe
         activeDialogMenuPreview = dialogView.findViewById(R.id.ivDialogMenuPreview);
         activeDialogMenuPlaceholder = dialogView.findViewById(R.id.ivDialogMenuPlaceholder);
         activeDialogPhotoStatus = dialogView.findViewById(R.id.tvDialogPhotoStatus);
-        MaterialButton btnPickMenuPhoto = dialogView.findViewById(R.id.btnPickMenuPhoto);
+        TextView btnPickMenuPhoto = dialogView.findViewById(R.id.btnPickMenuPhoto);
 
-        btnPickMenuPhoto.setOnClickListener(v -> menuPhotoPickerLauncher.launch("image/*"));
+        if (btnPickMenuPhoto != null) {
+            btnPickMenuPhoto.setOnClickListener(v -> menuPhotoPickerLauncher.launch("image/*"));
+        }
 
         String[] cats = new String[]{"Coffee", "Non-Coffee", "Snack", "Main Course"};
         ArrayAdapter<String> catAdapter = new ArrayAdapter<>(this, R.layout.item_spinner_dark, cats);

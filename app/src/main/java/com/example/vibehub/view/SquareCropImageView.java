@@ -71,7 +71,10 @@ public class SquareCropImageView extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int size = MeasureSpec.getSize(widthMeasureSpec);
+        int w = MeasureSpec.getSize(widthMeasureSpec);
+        int h = MeasureSpec.getSize(heightMeasureSpec);
+        int hMode = MeasureSpec.getMode(heightMeasureSpec);
+        int size = (h > 0 && hMode != MeasureSpec.UNSPECIFIED) ? Math.min(w, h) : w;
         setMeasuredDimension(size, size);
     }
 
@@ -123,7 +126,9 @@ public class SquareCropImageView extends View {
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (sourceBitmap == null) return false;
-        getParent().requestDisallowInterceptTouchEvent(true);
+        if (getParent() != null) {
+            getParent().requestDisallowInterceptTouchEvent(true);
+        }
         scaleDetector.onTouchEvent(event);
 
         switch (event.getActionMasked()) {
